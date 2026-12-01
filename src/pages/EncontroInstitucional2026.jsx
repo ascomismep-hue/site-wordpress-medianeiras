@@ -1,4 +1,4 @@
-import React, { useState } from "react";
+import React, { useEffect, useState } from "react";
 import { supabase } from "@/api/supabaseClient";
 import {
   Calendar,
@@ -19,6 +19,7 @@ import {
   Presentation,
   FileType2,
   Image as ImageIcon,
+  DollarSign,
 } from "lucide-react";
 
 const TEMA_ENCONTRO =
@@ -53,12 +54,31 @@ function AsteriscoGiratorio({
 }
 
 const UNIDADES_RESULTADOS = [
-  { unidade: "Hospital Regional Fernando Bezerra", duracao: "15 minutos" },
-  { unidade: "Hospital e Maternidade Santa Maria", duracao: "15 minutos" },
-  { unidade: "Hospital Dom Malan", duracao: "15 minutos" },
-  { unidade: "UPAE Ouricuri", duracao: "15 minutos" },
-  { unidade: "UPA Barra de Jangada", duracao: "15 minutos" },
-  { unidade: "UPA Olinda", duracao: "15 minutos" },
+  {
+    unidade: "Hospital Regional Fernando Bezerra",
+    horario: "08h40 – 08h55",
+    duracao: "15 min",
+  },
+  {
+    unidade: "Hospital Dom Malan",
+    horario: "08h55 – 09h10",
+    duracao: "15 min",
+  },
+  {
+    unidade: "UPAE Ouricuri",
+    horario: "09h10 – 09h25",
+    duracao: "15 min",
+  },
+  {
+    unidade: "UPA Barra de Jangada",
+    horario: "09h25 – 09h40",
+    duracao: "15 min",
+  },
+  {
+    unidade: "UPA Olinda",
+    horario: "09h40 – 09h55",
+    duracao: "15 min",
+  },
 ];
 
 const UNIDADES_OPCOES = [
@@ -77,26 +97,27 @@ const PROGRAMACAO_OFICIAL = [
     numero: "01",
     etapa: "Abertura",
     titulo: "Abertura institucional",
-    horario: "8h",
-    statusHorario: "A partir das 8h • 8h30 / 8h40",
-    descricao:
-      "Recepção e acolhimento a partir das 8h, com pronunciamento da Presidente e Madre – Ir. Maria Luísa Mota às 8h30 e pronunciamento da Superintendência – Ir. Fátima Alencar às 8h40.",
+    horario: "08h00 – 08h40",
+    statusHorario: "40 min",
+    descricao: "Atividade e responsáveis da abertura institucional.",
     detalhes: [
       "Recepção e acolhimento",
-      "Às 8h30 Pronunciamento da Presidente e Madre – Ir. Maria Luísa Mota",
-      "Às 8h40 Pronunciamento da Superintendência – Ir. Fátima Alencar",
+      "Pronunciamento da Presidente e Madre – Ir. Maria Luísa Mota",
+      "Pronunciamento da Superintendência – Ir. Fátima Alencar",
     ],
   },
   {
     numero: "02",
     etapa: "Resultados 2026",
     titulo: "Apresentação dos resultados das unidades – Exercício 2026",
-    horario: "9h",
-    statusHorario: "15 min/unidade • Tempo total: 90 minutos",
+    horario: "08h40 – 09h55",
+    statusHorario: "75 min • 15 min por unidade",
     descricao:
-      "Cada diretor terá 15 minutos para apresentação dos resultados de sua unidade.",
+      "Apresentação dos resultados das unidades conforme cronograma e roteiro oficial.",
     unidades: UNIDADES_RESULTADOS,
-    tempoTotal: "90 minutos",
+    tempoTotal: "75 min",
+    topicosTitulo:
+      "Roteiro para as apresentações dos resultados das unidades (Bloco 2 – 08h40 às 09h55):",
     topicosObrigatorios: [
       "Resultados assistenciais e indicadores de desempenho",
       "Resultados administrativos e financeiros",
@@ -108,54 +129,40 @@ const PROGRAMACAO_OFICIAL = [
     numero: "03",
     etapa: "Palestra",
     titulo: "Palestra institucional",
-    horario: "10h30",
-    statusHorario: "Pe. Tassicio Leal • Duração a definir",
-    descricao:
-      "Palestra institucional com Pe. Tassicio Leal abordando o tema 'Sua energia define o ritmo da equipe'.",
-    detalhes: [
-      "Tema: Sua energia define o ritmo da equipe",
-      "Palestrante: Pe. Tassicio Leal",
-      "Duração: a definir",
-    ],
+    horario: "09h55 – 10h35",
+    statusHorario: "40 min",
+    descricao: "Sua energia define o ritmo da equipe.",
+    detalhes: ["Tema: Sua energia define o ritmo da equipe"],
   },
   {
     numero: "04",
-    etapa: "Estratégia 2027",
-    titulo: "Alinhamento Estratégico Institucional para 2027",
-    horario: "11h20",
-    statusHorario: "Planejamento estratégico integrado",
-    descricao:
-      "Cada diretoria e/ou coordenação, considerando sua área de atuação, contribua com a identificação de pelo menos um desafio institucional que necessite de intervenção ou aprimoramento. A iniciativa tem como finalidade promover a construção coletiva das prioridades estratégicas do ISMEP para 2027, transformando os desafios identificados em propostas de soluções e compromissos institucionais. As contribuições deverão ser previamente discutidas e consolidadas, visando à construção de um planejamento estratégico integrado, com foco na sustentabilidade institucional, na eficiência administrativa e financeira e na qualidade dos serviços prestados.",
-    topicosTitulo: "Cada diretoria e coordenação deverá apresentar:",
-    detalhes: [
-      "Tema estratégico a ser trabalhado em 2027",
-      "Problema ou desafio institucional identificado",
-      "Proposta de intervenção ou melhoria",
-      "Resultado esperado para 2027",
-      "Indicadores e metas para acompanhamento dos resultados",
-    ],
+    etapa: "Custos",
+    titulo: "Análise institucional de custos por unidade",
+    horario: "10h35 – 11h05",
+    statusHorario: "30 min",
+    descricao: "Elisangela – Coordenadora de custos.",
+    detalhes: ["Responsável: Elisangela – Coordenadora de custos"],
   },
   {
     numero: "05",
     etapa: "Tecnologia",
-    titulo:
-      "Debate e informação – Bruno – Coordenador de tecnologia da informação",
-    horario: "11h30",
-    statusHorario: "Informações gerenciais e assistenciais",
+    titulo: "Debate e informação",
+    horario: "11h05 – 11h35",
+    statusHorario: "30 min",
     descricao:
-      "Integração e confiabilidade das informações gerenciais e assistenciais.",
+      "Bruno – Coordenador de tecnologia da informação. Pauta: Integração e confiabilidade das informações gerenciais e assistenciais.",
     detalhes: [
-      "Integração e confiabilidade das informações gerenciais e assistenciais",
+      "Responsável: Bruno – Coordenador de tecnologia da informação",
+      "Pauta: Integração e confiabilidade das informações gerenciais e assistenciais",
     ],
   },
   {
     numero: "06",
     etapa: "Encerramento",
     titulo: "Considerações finais e encerramento",
-    horario: "12h",
-    statusHorario: "Síntese e compromissos para 2027",
-    descricao:
-      "Síntese dos principais pontos abordados durante o encontro, alinhamento dos compromissos institucionais para 2027 e pronunciamento de encerramento.",
+    horario: "11h35 – 12h15",
+    statusHorario: "40 min",
+    descricao: "Encerramento institucional do encontro.",
     detalhes: [
       "Síntese dos principais pontos abordados durante o encontro",
       "Alinhamento dos compromissos institucionais para 2027",
@@ -217,11 +224,44 @@ const MATERIAIS_DOWNLOAD = [
   },
 ];
 
+function obterEstiloMaterial(formato = "") {
+  const f = String(formato).toLowerCase();
+  if (f.includes("pdf")) {
+    return {
+      badgeClass: "bg-red-50 text-red-700 border-red-200",
+      icon: FileText,
+    };
+  }
+  if (f.includes("powerpoint") || f.includes("ppt")) {
+    return {
+      badgeClass: "bg-orange-50 text-orange-700 border-orange-200",
+      icon: Presentation,
+    };
+  }
+  if (f.includes("word") || f.includes("doc")) {
+    return {
+      badgeClass: "bg-blue-50 text-blue-700 border-blue-200",
+      icon: FileType2,
+    };
+  }
+  if (f.includes("png") || f.includes("jpeg") || f.includes("jpg")) {
+    return {
+      badgeClass: "bg-emerald-50 text-emerald-700 border-emerald-200",
+      icon: ImageIcon,
+    };
+  }
+  return {
+    badgeClass: "bg-slate-100 text-slate-700 border-slate-200",
+    icon: FileText,
+  };
+}
+
 export default function EncontroInstitucional2026({
   programacao = PROGRAMACAO_OFICIAL,
   onVoltar,
 }) {
   const [filtroEtapa, setFiltroEtapa] = useState("Todas");
+  const [materiais, setMateriais] = useState(MATERIAIS_DOWNLOAD);
 
   // Estado do Check-in do Participante
   const [checkinForm, setCheckinForm] = useState({
@@ -232,6 +272,46 @@ export default function EncontroInstitucional2026({
   const [enviandoCheckin, setEnviandoCheckin] = useState(false);
   const [checkinConfirmado, setCheckinConfirmado] = useState(null);
   const [erroCheckin, setErroCheckin] = useState("");
+
+  useEffect(() => {
+    let ativo = true;
+
+    async function carregarMateriais() {
+      try {
+        const { data, error } = await supabase
+          .from("encontro_2026_config")
+          .select("dados")
+          .eq("id", "encontro_institucional_2026")
+          .maybeSingle();
+
+        if (!ativo) return;
+
+        if (!error && Array.isArray(data?.dados?.materiais)) {
+          setMateriais(data.dados.materiais);
+          return;
+        }
+      } catch (err) {
+        console.warn("Não foi possível ler materiais do Supabase:", err);
+      }
+
+      try {
+        const locais = JSON.parse(
+          localStorage.getItem("irimep_encontro_2026_materiais") || "null"
+        );
+        if (ativo && Array.isArray(locais)) {
+          setMateriais(locais);
+        }
+      } catch (err) {
+        console.warn("Erro ao ler materiais locais:", err);
+      }
+    }
+
+    carregarMateriais();
+
+    return () => {
+      ativo = false;
+    };
+  }, []);
 
   const etapas = [
     "Todas",
@@ -513,7 +593,7 @@ export default function EncontroInstitucional2026({
                   HORÁRIO
                 </p>
                 <p className="text-xs sm:text-sm font-bold text-white leading-snug">
-                  A partir das 8h
+                  08h00 às 12h15
                 </p>
               </div>
             </div>
@@ -569,11 +649,11 @@ export default function EncontroInstitucional2026({
                 Tema: {TEMA_ENCONTRO}
               </div>
               <h2 className="font-naughty text-3xl sm:text-4xl text-[#003682] uppercase">
-                Programação do Encontro
+                Programação Oficial
               </h2>
               <p className="text-slate-600 text-sm mt-1">
                 18 de dezembro de 2026 • Auditório do Hospital e Maternidade
-                Santa Maria – Araripina/PE • A partir das 8h
+                Santa Maria – Araripina/PE • 08h00 às 12h15
               </p>
             </div>
 
@@ -646,7 +726,9 @@ export default function EncontroInstitucional2026({
                       <table className="w-full text-left border-collapse text-sm">
                         <thead>
                           <tr className="bg-[#003682] text-white text-xs uppercase tracking-wider">
-                            <th className="py-3 px-4 font-bold">Unidade</th>
+                            <th className="py-3 px-4 font-bold">
+                              Horário / Unidade
+                            </th>
                             <th className="py-3 px-4 font-bold text-right">
                               Duração
                             </th>
@@ -658,9 +740,12 @@ export default function EncontroInstitucional2026({
                               key={u.unidade}
                               className="hover:bg-slate-50 transition-colors"
                             >
-                              <td className="py-3 px-4 font-semibold text-slate-800 flex items-center gap-2">
+                              <td className="py-3 px-4 font-semibold text-slate-800 flex flex-wrap items-center gap-2">
+                                <span className="text-xs font-bold text-[#003682] bg-blue-50 border border-blue-100 px-2 py-0.5 rounded">
+                                  {u.horario}
+                                </span>
                                 <Building2 className="w-4 h-4 text-[#0046a8] shrink-0" />
-                                {u.unidade}
+                                <span>{u.unidade}</span>
                               </td>
                               <td className="py-3 px-4 text-right font-bold text-[#003682]">
                                 {u.duracao}
@@ -672,7 +757,7 @@ export default function EncontroInstitucional2026({
                           <tr className="bg-amber-50/70 font-extrabold text-slate-900 border-t border-slate-200">
                             <td className="py-3 px-4">Tempo total</td>
                             <td className="py-3 px-4 text-right text-[#b85d00]">
-                              {item.tempoTotal || "90 minutos"}
+                              {item.tempoTotal || "75 min"}
                             </td>
                           </tr>
                         </tfoot>
@@ -680,9 +765,10 @@ export default function EncontroInstitucional2026({
                     </div>
 
                     {item.topicosObrigatorios && (
-                      <div className="bg-slate-50 rounded-xl p-4 border border-slate-200/70">
+                      <div className="bg-slate-50 rounded-xl p-4 border border-slate-200/70 border-l-4 border-l-[#00897b]">
                         <p className="text-xs font-bold uppercase tracking-wider text-[#003682] mb-2.5">
-                          As apresentações deverão contemplar:
+                          {item.topicosTitulo ||
+                            "Roteiro para as apresentações dos resultados das unidades (Bloco 2 – 08h40 às 09h55):"}
                         </p>
                         <ul className="grid grid-cols-1 sm:grid-cols-2 gap-2 text-xs sm:text-sm text-slate-700">
                           {item.topicosObrigatorios.map((topico) => (
@@ -713,6 +799,8 @@ export default function EncontroInstitucional2026({
                         >
                           {item.numero === "03" ? (
                             <Mic className="w-4 h-4 text-[#f38b1e] shrink-0 mt-0.5" />
+                          ) : item.numero === "04" ? (
+                            <DollarSign className="w-4 h-4 text-[#0046a8] shrink-0 mt-0.5" />
                           ) : item.numero === "05" ? (
                             <Cpu className="w-4 h-4 text-[#0046a8] shrink-0 mt-0.5" />
                           ) : (
@@ -750,46 +838,58 @@ export default function EncontroInstitucional2026({
             </div>
           </div>
 
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
-            {MATERIAIS_DOWNLOAD.map((mat) => {
-              const Icone = mat.icon;
-              return (
-                <a
-                  key={mat.id}
-                  href={mat.href}
-                  download={mat.downloadName}
-                  className="group flex flex-col justify-between p-5 rounded-2xl border border-slate-200/90 bg-slate-50/60 hover:bg-white hover:border-[#0046a8]/40 hover:shadow-md transition-all"
-                >
-                  <div className="space-y-3">
-                    <div className="flex items-center justify-between gap-2">
-                      <span className="w-10 h-10 rounded-xl bg-[#003682]/10 text-[#003682] flex items-center justify-center">
-                        <Icone className="w-5 h-5" />
-                      </span>
-                      <span
-                        className={`text-[11px] font-extrabold uppercase tracking-wider px-2.5 py-1 rounded-full border ${mat.badgeClass}`}
-                      >
-                        {mat.formato}
-                      </span>
+          {materiais.length === 0 ? (
+            <p className="py-6 text-center text-sm text-slate-500">
+              Nenhum material disponibilizado até ao momento.
+            </p>
+          ) : (
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+              {materiais.map((mat, idx) => {
+                const estilo = obterEstiloMaterial(mat.formato);
+                const Icone = mat.icon || estilo.icon;
+                const badgeClass = mat.badgeClass || estilo.badgeClass;
+                const formato = mat.formato || "Arquivo";
+
+                return (
+                  <a
+                    key={mat.id || `${formato}-${idx}`}
+                    href={mat.href}
+                    download={mat.downloadName || true}
+                    className="group flex flex-col justify-between p-5 rounded-2xl border border-slate-200/90 bg-slate-50/60 hover:bg-white hover:border-[#0046a8]/40 hover:shadow-md transition-all"
+                  >
+                    <div className="space-y-3">
+                      <div className="flex items-center justify-between gap-2">
+                        <span className="w-10 h-10 rounded-xl bg-[#003682]/10 text-[#003682] flex items-center justify-center">
+                          <Icone className="w-5 h-5" />
+                        </span>
+                        <span
+                          className={`text-[11px] font-extrabold uppercase tracking-wider px-2.5 py-1 rounded-full border ${badgeClass}`}
+                        >
+                          {formato}
+                        </span>
+                      </div>
+
+                      <div>
+                        <h3 className="text-sm sm:text-base font-bold text-slate-900 group-hover:text-[#003682] transition-colors">
+                          {mat.titulo}
+                        </h3>
+                        {mat.descricao && (
+                          <p className="text-xs text-slate-600 mt-1 leading-relaxed">
+                            {mat.descricao}
+                          </p>
+                        )}
+                      </div>
                     </div>
 
-                    <div>
-                      <h3 className="text-sm sm:text-base font-bold text-slate-900 group-hover:text-[#003682] transition-colors">
-                        {mat.titulo}
-                      </h3>
-                      <p className="text-xs text-slate-600 mt-1 leading-relaxed">
-                        {mat.descricao}
-                      </p>
+                    <div className="mt-4 pt-3 border-t border-slate-200/70 flex items-center justify-between text-xs font-bold text-[#003682]">
+                      <span>Baixar {formato}</span>
+                      <Download className="w-4 h-4 text-[#f38b1e] group-hover:translate-y-0.5 transition-transform" />
                     </div>
-                  </div>
-
-                  <div className="mt-4 pt-3 border-t border-slate-200/70 flex items-center justify-between text-xs font-bold text-[#003682]">
-                    <span>Baixar {mat.formato}</span>
-                    <Download className="w-4 h-4 text-[#f38b1e] group-hover:translate-y-0.5 transition-transform" />
-                  </div>
-                </a>
-              );
-            })}
-          </div>
+                  </a>
+                );
+              })}
+            </div>
+          )}
         </section>
 
         {/* Check-in do Participante + Como Chegar no Hospital */}
@@ -807,8 +907,8 @@ export default function EncontroInstitucional2026({
               Check-in do Participante
             </h2>
             <p className="text-sm text-slate-600 mt-1 mb-6">
-              Confirme sua participação no Encontro Institucional 2026 (a partir
-              das 8h).
+              Confirme sua participação no Encontro Institucional 2026 (08h00 às
+              12h15).
             </p>
 
             {checkinConfirmado && (
@@ -931,7 +1031,7 @@ export default function EncontroInstitucional2026({
                 Hospital e Maternidade Santa Maria
               </p>
               <p className="text-slate-600 text-xs sm:text-sm leading-relaxed pl-6">
-                Araripina – Pernambuco • A partir das 8h.
+                Araripina – Pernambuco • 08h00 às 12h15.
               </p>
             </div>
 
@@ -943,9 +1043,8 @@ export default function EncontroInstitucional2026({
                 <li className="flex items-start gap-2.5 bg-slate-50/80 p-3 rounded-xl border border-slate-200/60">
                   <Clock className="w-4 h-4 text-[#f38b1e] shrink-0 mt-0.5" />
                   <span>
-                    Abertura institucional a partir das <strong>8h</strong>, com
-                    recepção e acolhimento e pronunciamentos às{" "}
-                    <strong>8h30</strong> e <strong>8h40</strong>.
+                    Abertura institucional das <strong>08h00 às 08h40</strong>{" "}
+                    (40 min), com recepção, acolhimento e pronunciamentos.
                   </span>
                 </li>
                 <li className="flex items-start gap-2.5 bg-slate-50/80 p-3 rounded-xl border border-slate-200/60">
@@ -998,7 +1097,7 @@ export default function EncontroInstitucional2026({
           <div className="text-left md:text-right space-y-1">
             <p className="text-blue-200">Data e Horário:</p>
             <p className="text-sm font-bold text-[#ffd166]">
-              18 de dezembro de 2026 • A partir das 8h
+              18 de dezembro de 2026 • 08h00 às 12h15
             </p>
           </div>
         </div>
