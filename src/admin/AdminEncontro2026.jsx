@@ -14,65 +14,57 @@ import {
   Trash2,
   Save,
   FileText,
+  Upload,
 } from "lucide-react";
 
-const MATERIAIS_PADRAO = [
-  {
-    id: "m_pdf",
-    formato: "PDF",
-    titulo: "Programação Oficial em PDF",
-    descricao: "Documento completo da pauta e diretrizes do encontro.",
-    href: "/materiais-encontro-2026/programacao-encontro-2026.pdf",
-    downloadName: "programacao-encontro-2026.pdf",
-  },
-  {
-    id: "m_pptx",
-    formato: "PowerPoint",
-    titulo: "Slide de Apresentação (PPTX)",
-    descricao: "Modelo de slides para apresentação das unidades e alinhamento.",
-    href: "/materiais-encontro-2026/apresentacao-encontro-2026.pptx",
-    downloadName: "apresentacao-encontro-2026.pptx",
-  },
-  {
-    id: "m_docx",
-    formato: "Word",
-    titulo: "Documento Editável (DOCX)",
-    descricao: "Pauta em formato Word para consulta e registro de contribuições.",
-    href: "/materiais-encontro-2026/roteiro-diretores-2026.docx",
-    downloadName: "roteiro-diretores-2026.docx",
-  },
-  {
-    id: "m_png",
-    formato: "PNG",
-    titulo: "Arte em Alta Resolução (PNG)",
-    descricao: "Imagem em PNG sem perda para compartilhamento e avisos.",
-    href: "/materiais-encontro-2026/card-encontro-2026.png",
-    downloadName: "card-encontro-2026.png",
-  },
-  {
-    id: "m_jpeg",
-    formato: "JPEG",
-    titulo: "Arte Oficial da Capa (JPEG)",
-    descricao: "Arte oficial do encontro em formato JPEG.",
-    href: "/ENCONTRO GERAL 2026.jpg",
-    downloadName: "ENCONTRO GERAL 2026.jpg",
-  },
-];
+const BUCKET_MATERIAIS = "materiais-encontro-2026";
+
+function detectarFormatoPorArquivo(nomeArquivo = "") {
+  const ext = nomeArquivo.split(".").pop()?.toLowerCase() || "";
+  if (ext === "pdf") return "PDF";
+  if (["ppt", "pptx"].includes(ext)) return "PowerPoint";
+  if (["doc", "docx"].includes(ext)) return "Word";
+  if (ext === "png") return "PNG";
+  if (["jpg", "jpeg"].includes(ext)) return "JPEG";
+  if (ext === "zip") return "ZIP";
+  return "Outro";
+}
+
+function sanitizarNomeArquivo(nome = "arquivo") {
+  return nome
+    .normalize("NFD")
+    .replace(/[\u0300-\u036f]/g, "")
+    .replace(/[^a-zA-Z0-9._-]+/g, "-")
+    .replace(/-+/g, "-")
+    .toLowerCase();
+}
+
+function lerArquivoComoDataURL(file) {
+  return new Promise((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onload = () => resolve(reader.result);
+    reader.onerror = reject;
+    reader.readAsDataURL(file);
+  });
+}
 
 export default function AdminEncontro2026({ onLogout }) {
-  const [materiais, setMateriais] = useState(MATERIAIS_PADRAO);
+  const [materiais, setMateriais] = useState([]);
   const [checkins, setCheckins] = useState([]);
   const [carregando, setCarregando] = useState(true);
   const [atualizando, setAtualizando] = useState(false);
+  const [enviandoArquivo, setEnviandoArquivo] = useState(false);
   const [salvandoMateriais, setSalvandoMateriais] = useState(false);
   const [feedback, setFeedback] = useState(null);
 
+  const [arquivoSelecionado, setArquivoSelecionado] = useState(null);
   const [novoMaterial, setNovoMaterial] = useState({
-    formato: "PDF",
+    formato: "PNG",
     titulo: "",
     descricao: "",
     href: "",
     downloadName: "",
+    storagePath: "",
   });
 
   useEffect(() => {
@@ -101,16 +93,13 @@ export default function AdminEncontro2026({ onLogout }) {
             .order("confirmado_em", { ascending: false }),
         ]);
 
-      if (
-        Array.isArray(configData?.dados?.materiais) &&
-        configData.dados.materiais.length > 0
-      ) {
+      if (Array.isArray(configData?.dados?.materiais)) {
         setMateriais(configData.dados.materiais);
       } else {
         const materiaisLocais = JSON.parse(
-          localStorage.getItem("irimep_encontro_2026_materiais") || "null"
+          localStorage.getItem("irimep_encontro_2026_materiais") || "[]"
         );
-        if (Array.isArray(materiaisLocais) && materiaisLocais.length > 0) {
+        if (Array.isArray(materiaisLocais)) {
           setMateriais(materiaisLocais);
         }
       }
@@ -126,7 +115,7 @@ export default function AdminEncontro2026({ onLogout }) {
           setFeedback({
             tipo: "alerta",
             mensagem:
-              "Exibindo check-ins salvos localmente neste navegador (tabela remota indisponível ou sem acesso).",
+              "A apresentar check-ins guardados localmente neste navegador (tabela remota indisponível ou sem acesso).",
           });
         }
       }
@@ -139,11 +128,83 @@ export default function AdminEncontro2026({ onLogout }) {
       setFeedback({
         tipo: "alerta",
         mensagem:
-          "Não foi possível consultar o servidor; exibindo dados locais disponíveis.",
+          "Não foi possível consultar o servidor; a apresentar dados locais disponíveis.",
       });
     } finally {
       setCarregando(false);
       setAtualizando(false);
+    }
+  }
+
+  async function handleSelecionarArquivo(e) {
+    const file = e.target.files?.[0];
+    if (!file) return;
+
+    setFeedback(null);
+    setEnviandoArquivo(true);
+
+    const formatoDetectado = detectarFormatoPorArquivo(file.name);
+    const nomeLimpo = sanitizarNomeArquivo(file.name);
+    const caminhoStorage = `encontro-2026/${Date.now()}-${nomeLimpo}`;
+
+    setNovoMaterial((prev) => ({
+      ...prev,
+      formato: formatoDetectado,
+      titulo: prev.titulo.trim() || file.name.replace(/\.[^/.]+$/, ""),
+      downloadName: file.name,
+    }));
+    setArquivoSelecionado(file);
+
+    try {
+      const { error: uploadError } = await supabase.storage
+        .from(BUCKET_MATERIAIS)
+        .upload(caminhoStorage, file, {
+          cacheControl: "3600",
+          upsert: false,
+          contentType: file.type || undefined,
+        });
+
+      if (uploadError) {
+        throw uploadError;
+      }
+
+      const { data: publicUrlData } = supabase.storage
+        .from(BUCKET_MATERIAIS)
+        .getPublicUrl(caminhoStorage);
+
+      const urlPublica = publicUrlData?.publicUrl || "";
+      setNovoMaterial((prev) => ({
+        ...prev,
+        href: urlPublica,
+        storagePath: caminhoStorage,
+      }));
+
+      setFeedback({
+        tipo: "sucesso",
+        mensagem: `Ficheiro "${file.name}" submetido. Clique em "+ Adicionar" e depois em "Guardar materiais".`,
+      });
+    } catch (err) {
+      console.warn("Falha no upload para o Storage, usando fallback local:", err);
+      try {
+        const dataUrl = await lerArquivoComoDataURL(file);
+        setNovoMaterial((prev) => ({
+          ...prev,
+          href: String(dataUrl),
+          storagePath: "",
+        }));
+        setFeedback({
+          tipo: "alerta",
+          mensagem: `Ficheiro "${file.name}" carregado localmente. Para partilhar noutros dispositivos, verifique o bucket "${BUCKET_MATERIAIS}" no Supabase Storage.`,
+        });
+      } catch (readErr) {
+        console.error("Erro ao ler ficheiro:", readErr);
+        setFeedback({
+          tipo: "erro",
+          mensagem: "Não foi possível ler o ficheiro selecionado.",
+        });
+      }
+    } finally {
+      setEnviandoArquivo(false);
     }
   }
 
@@ -152,7 +213,8 @@ export default function AdminEncontro2026({ onLogout }) {
     if (!novoMaterial.titulo.trim() || !novoMaterial.href.trim()) {
       setFeedback({
         tipo: "erro",
-        mensagem: "Informe pelo menos o título e o caminho/URL do arquivo.",
+        mensagem:
+          "Submeta um ficheiro ou indique o título e o caminho/URL do material.",
       });
       return;
     }
@@ -160,16 +222,17 @@ export default function AdminEncontro2026({ onLogout }) {
     const caminhoLimpo = novoMaterial.href.trim();
     const nomeArquivo =
       novoMaterial.downloadName.trim() ||
-      caminhoLimpo.split("/").pop() ||
+      caminhoLimpo.split("/").pop()?.split("?")[0] ||
       "material";
 
     const item = {
       id: `mat_${Date.now()}`,
-      formato: novoMaterial.formato.trim() || "Arquivo",
+      formato: novoMaterial.formato.trim() || "Outro",
       titulo: novoMaterial.titulo.trim(),
       descricao: novoMaterial.descricao.trim(),
       href: caminhoLimpo,
       downloadName: nomeArquivo,
+      storagePath: novoMaterial.storagePath || "",
     };
 
     const atualizados = [...materiais, item];
@@ -178,16 +241,21 @@ export default function AdminEncontro2026({ onLogout }) {
       "irimep_encontro_2026_materiais",
       JSON.stringify(atualizados)
     );
+
+    setArquivoSelecionado(null);
     setNovoMaterial({
-      formato: "PDF",
+      formato: "PNG",
       titulo: "",
       descricao: "",
       href: "",
       downloadName: "",
+      storagePath: "",
     });
+
     setFeedback({
       tipo: "sucesso",
-      mensagem: "Material adicionado. Clique em 'Salvar materiais' para publicar.",
+      mensagem:
+        "Material adicionado à lista. Clique em 'Guardar materiais' para publicar.",
     });
   }
 
@@ -197,8 +265,17 @@ export default function AdminEncontro2026({ onLogout }) {
     );
   }
 
-  function removerMaterial(id) {
-    setMateriais((prev) => prev.filter((m) => m.id !== id));
+  async function removerMaterial(mat) {
+    if (mat.storagePath) {
+      try {
+        await supabase.storage
+          .from(BUCKET_MATERIAIS)
+          .remove([mat.storagePath]);
+      } catch (err) {
+        console.warn("Não foi possível remover ficheiro do Storage:", err);
+      }
+    }
+    setMateriais((prev) => prev.filter((m) => m.id !== mat.id));
   }
 
   async function handleSalvarMateriais() {
@@ -237,14 +314,14 @@ export default function AdminEncontro2026({ onLogout }) {
 
       setFeedback({
         tipo: "sucesso",
-        mensagem: "Materiais disponibilizados e salvos com sucesso.",
+        mensagem: "Materiais disponibilizados e guardados com sucesso.",
       });
     } catch (err) {
-      console.error("Erro ao salvar materiais:", err);
+      console.error("Erro ao guardar materiais:", err);
       setFeedback({
         tipo: "alerta",
         mensagem:
-          "Materiais salvos localmente neste navegador. Verifique a tabela 'encontro_2026_config' no Supabase para sincronização remota.",
+          "Materiais guardados localmente neste navegador. Verifique a tabela 'encontro_2026_config' no Supabase para sincronização remota.",
       });
     } finally {
       setSalvandoMateriais(false);
@@ -389,7 +466,7 @@ export default function AdminEncontro2026({ onLogout }) {
         {carregando ? (
           <div className="bg-white rounded-2xl p-12 border border-slate-200 flex items-center justify-center gap-2 text-slate-600 text-sm">
             <Loader2 className="w-4 h-4 animate-spin text-[#003682]" />
-            Carregando materiais e check-ins...
+            A carregar materiais e check-ins...
           </div>
         ) : (
           <>
@@ -402,7 +479,7 @@ export default function AdminEncontro2026({ onLogout }) {
                     Disponibilização de Materiais ({materiais.length})
                   </h2>
                   <p className="text-xs text-slate-500 mt-0.5">
-                    Gerencie os arquivos em PDF, PowerPoint, Word, PNG, JPEG ou
+                    Submeta ficheiros em PDF, PowerPoint, Word, PNG, JPEG ou
                     outros formatos.
                   </p>
                 </div>
@@ -410,7 +487,7 @@ export default function AdminEncontro2026({ onLogout }) {
                 <button
                   type="button"
                   onClick={handleSalvarMateriais}
-                  disabled={salvandoMateriais}
+                  disabled={salvandoMateriais || enviandoArquivo}
                   className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-[#003682] hover:bg-[#0046a8] text-white text-xs font-bold transition-colors disabled:opacity-60 cursor-pointer self-start sm:self-center"
                 >
                   {salvandoMateriais ? (
@@ -418,15 +495,42 @@ export default function AdminEncontro2026({ onLogout }) {
                   ) : (
                     <Save className="w-3.5 h-3.5" />
                   )}
-                  Salvar materiais
+                  Guardar materiais
                 </button>
               </div>
 
-              {/* Adicionar Material */}
+              {/* Submeter / Adicionar Material */}
               <form
                 onSubmit={adicionarMaterial}
                 className="grid grid-cols-1 sm:grid-cols-12 gap-3 bg-slate-50 p-4 rounded-xl border border-slate-200/70"
               >
+                <label className="sm:col-span-6 flex items-center justify-between gap-2 px-3.5 py-2 rounded-xl border border-dashed border-[#003682]/40 bg-white hover:bg-blue-50/40 text-xs cursor-pointer transition-colors">
+                  <span className="flex items-center gap-2 font-semibold text-[#003682] truncate">
+                    {enviandoArquivo ? (
+                      <Loader2 className="w-4 h-4 animate-spin shrink-0" />
+                    ) : (
+                      <Upload className="w-4 h-4 text-[#f38b1e] shrink-0" />
+                    )}
+                    <span className="truncate">
+                      {enviandoArquivo
+                        ? "A submeter ficheiro..."
+                        : arquivoSelecionado
+                        ? arquivoSelecionado.name
+                        : "Selecionar ficheiro do dispositivo *"}
+                    </span>
+                  </span>
+                  <span className="text-[11px] font-bold px-2 py-0.5 rounded bg-slate-100 text-slate-600 shrink-0">
+                    Escolher
+                  </span>
+                  <input
+                    type="file"
+                    accept=".pdf,.ppt,.pptx,.doc,.docx,.png,.jpg,.jpeg,.zip,application/*,image/*"
+                    onChange={handleSelecionarArquivo}
+                    disabled={enviandoArquivo}
+                    className="hidden"
+                  />
+                </label>
+
                 <select
                   value={novoMaterial.formato}
                   onChange={(e) =>
@@ -461,7 +565,7 @@ export default function AdminEncontro2026({ onLogout }) {
 
                 <input
                   type="text"
-                  placeholder="Caminho / URL (ex.: /materiais-encontro-2026/arquivo.pdf) *"
+                  placeholder="URL do ficheiro (preenchido automaticamente ou manual)"
                   value={novoMaterial.href}
                   onChange={(e) =>
                     setNovoMaterial((prev) => ({
@@ -469,16 +573,8 @@ export default function AdminEncontro2026({ onLogout }) {
                       href: e.target.value,
                     }))
                   }
-                  className="sm:col-span-4 px-3 py-2 rounded-xl border border-slate-200 bg-white text-xs"
+                  className="sm:col-span-5 px-3 py-2 rounded-xl border border-slate-200 bg-white text-xs"
                 />
-
-                <button
-                  type="submit"
-                  className="sm:col-span-2 inline-flex items-center justify-center gap-1 px-3 py-2 rounded-xl bg-[#f38b1e] hover:bg-[#d97712] text-white text-xs font-bold transition-colors cursor-pointer"
-                >
-                  <Plus className="w-4 h-4" />
-                  Adicionar
-                </button>
 
                 <input
                   type="text"
@@ -490,75 +586,77 @@ export default function AdminEncontro2026({ onLogout }) {
                       descricao: e.target.value,
                     }))
                   }
-                  className="sm:col-span-7 px-3 py-2 rounded-xl border border-slate-200 bg-white text-xs"
-                />
-
-                <input
-                  type="text"
-                  placeholder="Nome ao baixar (opcional)"
-                  value={novoMaterial.downloadName}
-                  onChange={(e) =>
-                    setNovoMaterial((prev) => ({
-                      ...prev,
-                      downloadName: e.target.value,
-                    }))
-                  }
                   className="sm:col-span-5 px-3 py-2 rounded-xl border border-slate-200 bg-white text-xs"
                 />
+
+                <button
+                  type="submit"
+                  disabled={enviandoArquivo}
+                  className="sm:col-span-2 inline-flex items-center justify-center gap-1 px-3 py-2 rounded-xl bg-[#f38b1e] hover:bg-[#d97712] text-white text-xs font-bold transition-colors disabled:opacity-60 cursor-pointer"
+                >
+                  <Plus className="w-4 h-4" />
+                  Adicionar
+                </button>
               </form>
 
               {/* Lista de Materiais */}
-              <div className="space-y-3">
-                {materiais.map((mat) => (
-                  <div
-                    key={mat.id}
-                    className="grid grid-cols-1 md:grid-cols-12 gap-3 items-center p-3.5 rounded-xl border border-slate-200/80 bg-slate-50/40"
-                  >
-                    <input
-                      type="text"
-                      value={mat.formato}
-                      onChange={(e) =>
-                        atualizarMaterial(mat.id, "formato", e.target.value)
-                      }
-                      className="md:col-span-2 px-2.5 py-2 rounded-lg border border-slate-200 bg-white text-xs font-bold"
-                    />
-                    <input
-                      type="text"
-                      value={mat.titulo}
-                      onChange={(e) =>
-                        atualizarMaterial(mat.id, "titulo", e.target.value)
-                      }
-                      className="md:col-span-3 px-2.5 py-2 rounded-lg border border-slate-200 bg-white text-xs font-semibold"
-                    />
-                    <input
-                      type="text"
-                      value={mat.href}
-                      onChange={(e) =>
-                        atualizarMaterial(mat.id, "href", e.target.value)
-                      }
-                      className="md:col-span-4 px-2.5 py-2 rounded-lg border border-slate-200 bg-white text-xs"
-                    />
-                    <div className="md:col-span-3 flex items-center justify-end gap-2">
-                      <a
-                        href={mat.href}
-                        download={mat.downloadName || true}
-                        className="inline-flex items-center gap-1 px-3 py-2 rounded-lg bg-[#003682] hover:bg-[#0046a8] text-white text-xs font-bold transition-colors"
-                      >
-                        <Download className="w-3.5 h-3.5" />
-                        Baixar
-                      </a>
-                      <button
-                        type="button"
-                        onClick={() => removerMaterial(mat.id)}
-                        title="Remover material"
-                        className="p-2 text-red-600 hover:bg-red-50 rounded-lg transition-colors cursor-pointer"
-                      >
-                        <Trash2 className="w-4 h-4" />
-                      </button>
+              {materiais.length === 0 ? (
+                <p className="py-6 text-center text-xs text-slate-500">
+                  Nenhum material disponibilizado até ao momento.
+                </p>
+              ) : (
+                <div className="space-y-3">
+                  {materiais.map((mat) => (
+                    <div
+                      key={mat.id}
+                      className="grid grid-cols-1 md:grid-cols-12 gap-3 items-center p-3.5 rounded-xl border border-slate-200/80 bg-slate-50/40"
+                    >
+                      <input
+                        type="text"
+                        value={mat.formato}
+                        onChange={(e) =>
+                          atualizarMaterial(mat.id, "formato", e.target.value)
+                        }
+                        className="md:col-span-2 px-2.5 py-2 rounded-lg border border-slate-200 bg-white text-xs font-bold"
+                      />
+                      <input
+                        type="text"
+                        value={mat.titulo}
+                        onChange={(e) =>
+                          atualizarMaterial(mat.id, "titulo", e.target.value)
+                        }
+                        className="md:col-span-3 px-2.5 py-2 rounded-lg border border-slate-200 bg-white text-xs font-semibold"
+                      />
+                      <input
+                        type="text"
+                        value={mat.href}
+                        onChange={(e) =>
+                          atualizarMaterial(mat.id, "href", e.target.value)
+                        }
+                        className="md:col-span-4 px-2.5 py-2 rounded-lg border border-slate-200 bg-white text-xs"
+                      />
+                      <div className="md:col-span-3 flex items-center justify-end gap-2">
+                        <a
+                          href={mat.href}
+                          download={mat.downloadName || true}
+                          className="inline-flex items-center gap-1 px-3 py-2 rounded-lg bg-[#003682] hover:bg-[#0046a8] text-white text-xs font-bold transition-colors"
+                        >
+                          <Download className="w-3.5 h-3.5" />
+                          Baixar
+                        </a>
+                        <button
+                          type="button"
+                          onClick={() => removerMaterial(mat)}
+                          title="Remover material"
+                          className="p-2 text-red-600 hover:bg-red-50 rounded-lg transition-colors cursor-pointer"
+                        >
+                          <Trash2 className="w-4 h-4" />
+                        </button>
+                      </div>
                     </div>
-                  </div>
-                ))}
-              </div>
+                  ))}
+                </div>
+              )}
             </section>
 
             {/* Visualização dos Check-ins */}
@@ -566,7 +664,7 @@ export default function AdminEncontro2026({ onLogout }) {
               <div className="flex items-center justify-between gap-2 pb-4 border-b border-slate-100">
                 <h2 className="text-base font-bold text-[#003682] flex items-center gap-2">
                   <UserCheck className="w-4 h-4 text-[#f38b1e]" />
-                  Check-ins Registrados ({checkins.length})
+                  Check-ins Registados ({checkins.length})
                 </h2>
 
                 <button
@@ -582,7 +680,7 @@ export default function AdminEncontro2026({ onLogout }) {
 
               {checkins.length === 0 ? (
                 <p className="py-10 text-center text-sm text-slate-500">
-                  Nenhum check-in registrado até o momento.
+                  Nenhum check-in registado até ao momento.
                 </p>
               ) : (
                 <div className="overflow-x-auto rounded-xl border border-slate-200">
