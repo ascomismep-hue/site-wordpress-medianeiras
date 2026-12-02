@@ -23,7 +23,7 @@ import {
 } from "lucide-react";
 
 const TEMA_ENCONTRO =
-  "Alinhar o presente construir 2027: propósito, resultados e ação integrada.";
+  "Alinhar o presente, construir 2027: propósito, resultados e ação integrada.";
 
 const IMAGEM_CAPA = "/Gemini_Generated_Image_9c2wn39c2wn39c2w.jpg";
 
@@ -101,7 +101,7 @@ const PROGRAMACAO_OFICIAL = [
     descricao: "Boas-vindas e falas iniciais da liderança institucional.",
     detalhes: [
       "Recepção e acolhimento",
-      "Presidente e Madre – Ir. Maria Luísa Mota",
+      "Presidente e Madre – Ir. Maria Luiza Mota",
       "Superintendência – Ir. Fátima Alencar",
     ],
   },
