@@ -98,11 +98,11 @@ const PROGRAMACAO_OFICIAL = [
     titulo: "Abertura institucional",
     horario: "08h00 – 08h40",
     statusHorario: "40 min",
-    descricao: "Atividade e responsáveis da abertura institucional.",
+    descricao: "Boas-vindas e falas iniciais da liderança institucional.",
     detalhes: [
       "Recepção e acolhimento",
-      "Pronunciamento da Presidente e Madre – Ir. Maria Luísa Mota",
-      "Pronunciamento da Superintendência – Ir. Fátima Alencar",
+      "Presidente e Madre – Ir. Maria Luísa Mota",
+      "Superintendência – Ir. Fátima Alencar",
     ],
   },
   {
@@ -112,11 +112,10 @@ const PROGRAMACAO_OFICIAL = [
     horario: "08h40 – 10h10",
     statusHorario: "90 min • 15 min por unidade",
     descricao:
-      "Apresentação dos resultados das unidades conforme roteiro oficial (15 minutos por unidade).",
+      "Balanço de cada unidade com 15 minutos de fala, seguindo os pontos abaixo.",
     unidades: UNIDADES_RESULTADOS,
     tempoTotal: "90 min",
-    topicosTitulo:
-      "Roteiro para as apresentações dos resultados das unidades (Bloco 2 – 08h40 às 10h10):",
+    topicosTitulo: "Roteiro para as apresentações:",
     topicosObrigatorios: [
       "Resultados assistenciais e indicadores de desempenho",
       "Resultados administrativos e financeiros",
@@ -130,8 +129,11 @@ const PROGRAMACAO_OFICIAL = [
     titulo: "Palestra institucional",
     horario: "10h10 – 10h50",
     statusHorario: "40 min",
-    descricao: "Sua energia define o ritmo da equipe.",
-    detalhes: ["Tema: Sua energia define o ritmo da equipe"],
+    descricao: "Reflexão voltada à integração e ao ritmo do trabalho em equipe.",
+    detalhes: [
+      "Palestrante: Pe. Tassicio Leal",
+      "Tema: Sua energia define o ritmo da equipe",
+    ],
   },
   {
     numero: "04",
@@ -139,7 +141,7 @@ const PROGRAMACAO_OFICIAL = [
     titulo: "Análise institucional de custos por unidade",
     horario: "10h50 – 11h20",
     statusHorario: "30 min",
-    descricao: "Elisangela – Coordenadora de custos.",
+    descricao: "Levantamento comparativo e direcionamentos financeiros por unidade.",
     detalhes: ["Responsável: Elisangela – Coordenadora de custos"],
   },
   {
@@ -148,8 +150,7 @@ const PROGRAMACAO_OFICIAL = [
     titulo: "Debate e informação",
     horario: "11h20 – 11h50",
     statusHorario: "30 min",
-    descricao:
-      "Bruno – Coordenador de tecnologia da informação. Pauta: Integração e confiabilidade das informações gerenciais e assistenciais.",
+    descricao: "Alinhamento sobre dados e sistemas utilizados na gestão.",
     detalhes: [
       "Responsável: Bruno – Coordenador de tecnologia da informação",
       "Pauta: Integração e confiabilidade das informações gerenciais e assistenciais",
@@ -161,7 +162,7 @@ const PROGRAMACAO_OFICIAL = [
     titulo: "Considerações finais e encerramento",
     horario: "11h50 – 12h30",
     statusHorario: "40 min",
-    descricao: "Encerramento institucional do encontro.",
+    descricao: "Fechamento do encontro e consolidação das próximas entregas.",
     detalhes: [
       "Síntese dos principais pontos abordados durante o encontro",
       "Alinhamento dos compromissos institucionais para 2027",
