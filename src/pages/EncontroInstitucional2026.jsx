@@ -56,27 +56,26 @@ function AsteriscoGiratorio({
 const UNIDADES_RESULTADOS = [
   {
     unidade: "Hospital Regional Fernando Bezerra",
-    horario: "08h40 – 08h55",
+    duracao: "15 min",
+  },
+  {
+    unidade: "Hospital e Maternidade Santa Maria",
     duracao: "15 min",
   },
   {
     unidade: "Hospital Dom Malan",
-    horario: "08h55 – 09h10",
     duracao: "15 min",
   },
   {
     unidade: "UPAE Ouricuri",
-    horario: "09h10 – 09h25",
     duracao: "15 min",
   },
   {
     unidade: "UPA Barra de Jangada",
-    horario: "09h25 – 09h40",
     duracao: "15 min",
   },
   {
     unidade: "UPA Olinda",
-    horario: "09h40 – 09h55",
     duracao: "15 min",
   },
 ];
@@ -110,14 +109,14 @@ const PROGRAMACAO_OFICIAL = [
     numero: "02",
     etapa: "Resultados 2026",
     titulo: "Apresentação dos resultados das unidades – Exercício 2026",
-    horario: "08h40 – 09h55",
-    statusHorario: "75 min • 15 min por unidade",
+    horario: "08h40 – 10h10",
+    statusHorario: "90 min • 15 min por unidade",
     descricao:
-      "Apresentação dos resultados das unidades conforme cronograma e roteiro oficial.",
+      "Apresentação dos resultados das unidades conforme roteiro oficial (15 minutos por unidade).",
     unidades: UNIDADES_RESULTADOS,
-    tempoTotal: "75 min",
+    tempoTotal: "90 min",
     topicosTitulo:
-      "Roteiro para as apresentações dos resultados das unidades (Bloco 2 – 08h40 às 09h55):",
+      "Roteiro para as apresentações dos resultados das unidades (Bloco 2 – 08h40 às 10h10):",
     topicosObrigatorios: [
       "Resultados assistenciais e indicadores de desempenho",
       "Resultados administrativos e financeiros",
@@ -129,7 +128,7 @@ const PROGRAMACAO_OFICIAL = [
     numero: "03",
     etapa: "Palestra",
     titulo: "Palestra institucional",
-    horario: "09h55 – 10h35",
+    horario: "10h10 – 10h50",
     statusHorario: "40 min",
     descricao: "Sua energia define o ritmo da equipe.",
     detalhes: ["Tema: Sua energia define o ritmo da equipe"],
@@ -138,7 +137,7 @@ const PROGRAMACAO_OFICIAL = [
     numero: "04",
     etapa: "Custos",
     titulo: "Análise institucional de custos por unidade",
-    horario: "10h35 – 11h05",
+    horario: "10h50 – 11h20",
     statusHorario: "30 min",
     descricao: "Elisangela – Coordenadora de custos.",
     detalhes: ["Responsável: Elisangela – Coordenadora de custos"],
@@ -147,7 +146,7 @@ const PROGRAMACAO_OFICIAL = [
     numero: "05",
     etapa: "Tecnologia",
     titulo: "Debate e informação",
-    horario: "11h05 – 11h35",
+    horario: "11h20 – 11h50",
     statusHorario: "30 min",
     descricao:
       "Bruno – Coordenador de tecnologia da informação. Pauta: Integração e confiabilidade das informações gerenciais e assistenciais.",
@@ -160,7 +159,7 @@ const PROGRAMACAO_OFICIAL = [
     numero: "06",
     etapa: "Encerramento",
     titulo: "Considerações finais e encerramento",
-    horario: "11h35 – 12h15",
+    horario: "11h50 – 12h30",
     statusHorario: "40 min",
     descricao: "Encerramento institucional do encontro.",
     detalhes: [
@@ -593,7 +592,7 @@ export default function EncontroInstitucional2026({
                   HORÁRIO
                 </p>
                 <p className="text-xs sm:text-sm font-bold text-white leading-snug">
-                  08h00 às 12h15
+                  08h00 às 12h30
                 </p>
               </div>
             </div>
@@ -653,7 +652,7 @@ export default function EncontroInstitucional2026({
               </h2>
               <p className="text-slate-600 text-sm mt-1">
                 18 de dezembro de 2026 • Auditório do Hospital e Maternidade
-                Santa Maria – Araripina/PE • 08h00 às 12h15
+                Santa Maria – Araripina/PE • 08h00 às 12h30
               </p>
             </div>
 
@@ -726,9 +725,7 @@ export default function EncontroInstitucional2026({
                       <table className="w-full text-left border-collapse text-sm">
                         <thead>
                           <tr className="bg-[#003682] text-white text-xs uppercase tracking-wider">
-                            <th className="py-3 px-4 font-bold">
-                              Horário / Unidade
-                            </th>
+                            <th className="py-3 px-4 font-bold">Unidade</th>
                             <th className="py-3 px-4 font-bold text-right">
                               Duração
                             </th>
@@ -740,10 +737,7 @@ export default function EncontroInstitucional2026({
                               key={u.unidade}
                               className="hover:bg-slate-50 transition-colors"
                             >
-                              <td className="py-3 px-4 font-semibold text-slate-800 flex flex-wrap items-center gap-2">
-                                <span className="text-xs font-bold text-[#003682] bg-blue-50 border border-blue-100 px-2 py-0.5 rounded">
-                                  {u.horario}
-                                </span>
+                              <td className="py-3 px-4 font-semibold text-slate-800 flex items-center gap-2">
                                 <Building2 className="w-4 h-4 text-[#0046a8] shrink-0" />
                                 <span>{u.unidade}</span>
                               </td>
@@ -757,7 +751,7 @@ export default function EncontroInstitucional2026({
                           <tr className="bg-amber-50/70 font-extrabold text-slate-900 border-t border-slate-200">
                             <td className="py-3 px-4">Tempo total</td>
                             <td className="py-3 px-4 text-right text-[#b85d00]">
-                              {item.tempoTotal || "75 min"}
+                              {item.tempoTotal || "90 min"}
                             </td>
                           </tr>
                         </tfoot>
@@ -768,7 +762,7 @@ export default function EncontroInstitucional2026({
                       <div className="bg-slate-50 rounded-xl p-4 border border-slate-200/70 border-l-4 border-l-[#00897b]">
                         <p className="text-xs font-bold uppercase tracking-wider text-[#003682] mb-2.5">
                           {item.topicosTitulo ||
-                            "Roteiro para as apresentações dos resultados das unidades (Bloco 2 – 08h40 às 09h55):"}
+                            "Roteiro para as apresentações dos resultados das unidades:"}
                         </p>
                         <ul className="grid grid-cols-1 sm:grid-cols-2 gap-2 text-xs sm:text-sm text-slate-700">
                           {item.topicosObrigatorios.map((topico) => (
@@ -908,7 +902,7 @@ export default function EncontroInstitucional2026({
             </h2>
             <p className="text-sm text-slate-600 mt-1 mb-6">
               Confirme sua participação no Encontro Institucional 2026 (08h00 às
-              12h15).
+              12h30).
             </p>
 
             {checkinConfirmado && (
@@ -1031,7 +1025,7 @@ export default function EncontroInstitucional2026({
                 Hospital e Maternidade Santa Maria
               </p>
               <p className="text-slate-600 text-xs sm:text-sm leading-relaxed pl-6">
-                Araripina – Pernambuco • 08h00 às 12h15.
+                Araripina – Pernambuco • 08h00 às 12h30.
               </p>
             </div>
 
@@ -1097,7 +1091,7 @@ export default function EncontroInstitucional2026({
           <div className="text-left md:text-right space-y-1">
             <p className="text-blue-200">Data e Horário:</p>
             <p className="text-sm font-bold text-[#ffd166]">
-              18 de dezembro de 2026 • 08h00 às 12h15
+              18 de dezembro de 2026 • 08h00 às 12h30
             </p>
           </div>
         </div>
