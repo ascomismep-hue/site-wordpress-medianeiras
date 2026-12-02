@@ -546,7 +546,7 @@ export default function EncontroInstitucional2026({
               Tema
             </span>
             <p className="leading-snug">
-              Alinhar o presente construir 2027:{" "}
+              Alinhar o presente, construir 2027:{" "}
               <strong>propósito, resultados e ação integrada.</strong>
             </p>
           </div>
