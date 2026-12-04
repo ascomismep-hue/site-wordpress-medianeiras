@@ -17,6 +17,7 @@ import {
   Power,
   Clock,
   Search,
+  MonitorSmartphone,
 } from "lucide-react";
 import jsPDF from "jspdf";
 import "jspdf-autotable";
@@ -326,7 +327,13 @@ export default function AdminCIPAA({ onLogout }) {
   const eleitoresVotantesFiltrados = eleitoresVotantes.filter(
     (e) =>
       e.nome.toLowerCase().includes(buscaVotante.toLowerCase()) ||
-      String(e.matricula).includes(buscaVotante)
+      String(e.matricula).includes(buscaVotante) ||
+      String(e.sessao_urna_id || "")
+        .toLowerCase()
+        .includes(buscaVotante.toLowerCase()) ||
+      String(e.dispositivo_voto || "")
+        .toLowerCase()
+        .includes(buscaVotante.toLowerCase())
   );
 
   const formatarDataHora = (isoString) => {
@@ -364,13 +371,15 @@ export default function AdminCIPAA({ onLogout }) {
       "Nº",
       "Nome do Colaborador",
       "Matrícula",
-      "Horário do Voto (Brasília)",
+      "Horário (Brasília)",
+      "Dispositivo / ID",
     ];
     const tableRows = eleitoresVotantes.map((el, index) => [
       index + 1,
       el.nome,
       el.matricula,
       formatarDataHora(el.data_voto),
+      `${el.dispositivo_voto || "N/D"} (${el.sessao_urna_id || "-"})`,
     ]);
 
     doc.autoTable({
@@ -739,8 +748,8 @@ export default function AdminCIPAA({ onLogout }) {
               Acompanhamento dos Colaboradores que já Votaram
             </h3>
             <p className="text-xs text-gray-500">
-              Lista oficial com os horários exatos dos votos registrados para
-              acompanhamento do pleito.
+              Lista oficial com horários e identificação do dispositivo/urna de
+              origem para acompanhamento do pleito.
             </p>
           </div>
 
@@ -748,7 +757,7 @@ export default function AdminCIPAA({ onLogout }) {
             <Search className="w-4 h-4 text-gray-400 absolute left-3.5 top-3.5" />
             <input
               type="text"
-              placeholder="Buscar por nome ou matrícula..."
+              placeholder="Buscar nome, matrícula ou URNA-ID..."
               value={buscaVotante}
               onChange={(e) => setBuscaVotante(e.target.value)}
               className="w-full bg-gray-50 border border-gray-200 rounded-2xl pl-10 pr-4 py-2.5 text-xs focus:outline-none focus:ring-2 focus:ring-[#005a8d]"
@@ -764,6 +773,7 @@ export default function AdminCIPAA({ onLogout }) {
                 <th className="p-4">Nome do Colaborador</th>
                 <th className="p-4">Matrícula</th>
                 <th className="p-4">Horário do Voto</th>
+                <th className="p-4">Dispositivo / ID</th>
                 <th className="p-4">Status</th>
               </tr>
             </thead>
@@ -779,9 +789,26 @@ export default function AdminCIPAA({ onLogout }) {
                     </td>
                     <td className="p-4 font-bold text-gray-800">{el.nome}</td>
                     <td className="p-4 text-gray-600">{el.matricula}</td>
-                    <td className="p-4 text-gray-700 font-medium flex items-center gap-2">
-                      <Clock className="w-4 h-4 text-[#005a8d]" />
-                      {formatarDataHora(el.data_voto)}
+                    <td className="p-4 text-gray-700 font-medium">
+                      <span className="inline-flex items-center gap-2">
+                        <Clock className="w-4 h-4 text-[#005a8d]" />
+                        {formatarDataHora(el.data_voto)}
+                      </span>
+                    </td>
+                    <td className="p-4 text-xs text-gray-600">
+                      <div className="flex items-start gap-2">
+                        <MonitorSmartphone className="w-4 h-4 text-gray-400 mt-0.5 shrink-0" />
+                        <div>
+                          <span className="font-semibold text-gray-800 block">
+                            {el.dispositivo_voto || "Não identificado"}
+                          </span>
+                          {el.sessao_urna_id && (
+                            <span className="text-[11px] font-mono text-gray-500">
+                              {el.sessao_urna_id}
+                            </span>
+                          )}
+                        </div>
+                      </div>
                     </td>
                     <td className="p-4">
                       <span className="bg-emerald-100 text-emerald-800 text-xs font-bold px-3 py-1 rounded-full inline-flex items-center gap-1">
@@ -794,7 +821,7 @@ export default function AdminCIPAA({ onLogout }) {
               ) : (
                 <tr>
                   <td
-                    colSpan="5"
+                    colSpan="6"
                     className="p-8 text-center text-gray-400 text-sm"
                   >
                     {eleitoresVotantes.length === 0
