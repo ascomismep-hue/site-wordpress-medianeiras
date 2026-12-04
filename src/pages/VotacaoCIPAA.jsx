@@ -19,6 +19,43 @@ import {
 
 const FUSO_BRASILIA = "America/Sao_Paulo";
 
+function obterInfoDispositivoUrna() {
+  let sessaoId = localStorage.getItem("cipaa_urna_device_id");
+  if (!sessaoId) {
+    sessaoId =
+      typeof crypto !== "undefined" && crypto.randomUUID
+        ? crypto.randomUUID().slice(0, 8).toUpperCase()
+        : Math.random().toString(36).substring(2, 10).toUpperCase();
+    localStorage.setItem("cipaa_urna_device_id", sessaoId);
+  }
+
+  const ua = navigator.userAgent || "";
+  const dispositivo = /Android/i.test(ua)
+    ? "Android"
+    : /iPhone|iPad|iPod/i.test(ua)
+    ? "iPhone / iPad"
+    : /Windows/i.test(ua)
+    ? "Windows"
+    : /Mac/i.test(ua)
+    ? "Mac"
+    : "Navegador Web";
+
+  const navegador = /Edg/i.test(ua)
+    ? "Edge"
+    : /Chrome/i.test(ua)
+    ? "Chrome"
+    : /Safari/i.test(ua)
+    ? "Safari"
+    : /Firefox/i.test(ua)
+    ? "Firefox"
+    : "Outro";
+
+  return {
+    sessao_urna_id: `URNA-${sessaoId}`,
+    dispositivo_voto: `${dispositivo} (${navegador})`,
+  };
+}
+
 function obterPartesBrasilia(data = new Date()) {
   const formatter = new Intl.DateTimeFormat("en-CA", {
     timeZone: FUSO_BRASILIA,
@@ -349,11 +386,15 @@ export default function VotacaoCIPAA() {
 
       if (erroVoto) throw erroVoto;
 
+      const infoDispositivo = obterInfoDispositivoUrna();
+
       const { error: erroEleitor } = await supabase
         .from("cipaa_eleitores_aptos")
         .update({
           ja_votou: true,
           data_voto: new Date().toISOString(),
+          dispositivo_voto: infoDispositivo.dispositivo_voto,
+          sessao_urna_id: infoDispositivo.sessao_urna_id,
         })
         .eq("matricula", eleitorValidado.matricula);
 
