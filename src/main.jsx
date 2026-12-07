@@ -1,6 +1,7 @@
 import React from 'react'
 import ReactDOM from 'react-dom/client'
 import App from './App.jsx'
+import PasswordRecovery from './admin/PasswordRecovery.jsx'
 
 // Injeção de estilo global usando apenas a fonte Montserrat em todo o site
 const styleSheet = document.createElement("style");
@@ -39,6 +40,8 @@ document.head.appendChild(styleSheet);
 
 ReactDOM.createRoot(document.getElementById('root')).render(
   <React.StrictMode>
-    <App />
+    <PasswordRecovery>
+      <App />
+    </PasswordRecovery>
   </React.StrictMode>
 )
