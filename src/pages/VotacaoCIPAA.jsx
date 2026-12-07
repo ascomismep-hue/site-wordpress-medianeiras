@@ -111,7 +111,10 @@ function avaliarJanelaBrasilia(dataAberturaIso, agora = new Date()) {
   const encerramento17hMs = new Date(
     `${diaEleicaoIso}T17:00:00-03:00`
   ).getTime();
-  const aberturaMs = new Date(`${diaEleicaoIso}T07:00:00-03:00`).getTime();
+  const aberturaConfigurada = new Date(dataAberturaIso || "").getTime();
+  const aberturaMs = Number.isFinite(aberturaConfigurada)
+    ? aberturaConfigurada
+    : new Date(`${diaEleicaoIso}T07:00:00-03:00`).getTime();
 
   const antesDoDia = agoraBr.dataIsoBrasilia < diaEleicaoIso;
   const depoisDoDia = agoraBr.dataIsoBrasilia > diaEleicaoIso;
@@ -120,7 +123,7 @@ function avaliarJanelaBrasilia(dataAberturaIso, agora = new Date()) {
     agoraBr.segundosDesdeMeiaNoite >= LIMITE_17H_SEGUNDOS;
 
   const encerradaPorHorario = depoisDoDia || apos17hNoDia;
-  const antesDeAbrir = antesDoDia;
+  const antesDeAbrir = antesDoDia || agora.getTime() < aberturaMs;
 
   const alvoContagem = antesDeAbrir ? aberturaMs : encerramento17hMs;
   const diferenca = Math.max(0, alvoContagem - agora.getTime());
@@ -174,7 +177,7 @@ export default function VotacaoCIPAA() {
         setIdentidadeConfirmada(false);
         setCandidatoSelecionado(null);
         setMostrarModalConfirmacao(false);
-      } else if (liberadaNoPainel) {
+      } else if (liberadaNoPainel && !info.antesDeAbrir) {
         setStatusEleicao("aberta");
       } else if (statusEleicao !== "verificando") {
         setStatusEleicao("bloqueada_manual");
@@ -194,13 +197,14 @@ export default function VotacaoCIPAA() {
 
     async function verificarStatusEleicao() {
       try {
-        const { data: configData } = await supabase
+        const { data: configData, error } = await supabase
           .from("cipaa_config")
-          .select("*")
+          .select("data_inicio,eleicao_liberada")
           .eq("id", 1)
           .maybeSingle();
 
         if (!ativo) return;
+        if (error) throw error;
 
         const dataInicioRef = configData?.data_inicio || "2026-12-10T07:00:00-03:00";
         setDataAbertura(dataInicioRef);
@@ -213,7 +217,7 @@ export default function VotacaoCIPAA() {
 
         if (info.encerradaPorHorario) {
           setStatusEleicao("encerrada_17h");
-        } else if (estaLiberada) {
+        } else if (estaLiberada && !info.antesDeAbrir) {
           setStatusEleicao("aberta");
         } else {
           setStatusEleicao("bloqueada_manual");
@@ -221,6 +225,7 @@ export default function VotacaoCIPAA() {
       } catch (err) {
         console.error("Erro ao verificar status da eleição:", err);
         if (ativo) {
+          setLiberadaNoPainel(false);
           const info = avaliarJanelaBrasilia(dataAbertura, new Date());
           setStatusEleicao(
             info.encerradaPorHorario ? "encerrada_17h" : "bloqueada_manual"
@@ -244,9 +249,7 @@ export default function VotacaoCIPAA() {
 
     async function carregarCandidatos() {
       const { data, error } = await supabase
-        .from("cipaa_candidatos")
-        .select("*")
-        .order("nome");
+        .rpc("listar_candidaturas_cipaa");
 
       if (ativo && !error && data) {
         setCandidatos(data);
@@ -307,17 +310,15 @@ export default function VotacaoCIPAA() {
 
     try {
       const { data, error } = await supabase
-        .from("cipaa_eleitores_aptos")
-        .select("*")
-        .eq("matricula", matriculaLimpa)
-        .maybeSingle();
+        .rpc("validar_eleitor", { p_matricula: matriculaLimpa });
 
-      if (error || !data) {
-        setErro("Matrícula não encontrada no banco de dados de colaboradores aptos.");
+      if (error) throw error;
+      if (!data) {
+        setErro("Matrícula não encontrada entre os eleitores aptos.");
       } else if (data.ja_votou) {
         setErro("Esta matrícula já registrou o seu voto neste processo eleitoral.");
       } else {
-        setEleitorValidado(data);
+        setEleitorValidado({ matricula: matriculaLimpa });
         setIdentidadeConfirmada(false);
       }
     } catch (err) {
@@ -360,52 +361,14 @@ export default function VotacaoCIPAA() {
     setErro("");
 
     try {
-      const { data: eleitorAtual, error: erroConsulta } = await supabase
-        .from("cipaa_eleitores_aptos")
-        .select("ja_votou")
-        .eq("matricula", eleitorValidado.matricula)
-        .maybeSingle();
-
-      if (erroConsulta) throw erroConsulta;
-
-      if (eleitorAtual?.ja_votou) {
-        setMostrarModalConfirmacao(false);
-        setEleitorValidado(null);
-        setIdentidadeConfirmada(false);
-        setCandidatoSelecionado(null);
-        setErro("Esta matrícula já teve o voto registrado.");
-        return;
-      }
-
-      const candidatoIdParaGravar =
-        candidatoSelecionado === "BRANCO" ? null : candidatoSelecionado;
-
-      const { error: erroVoto } = await supabase
-        .from("cipaa_votos")
-        .insert([{ candidato_id: candidatoIdParaGravar }]);
-
-      if (erroVoto) throw erroVoto;
-
       const infoDispositivo = obterInfoDispositivoUrna();
-
-      const { error: erroEleitor } = await supabase
-        .from("cipaa_eleitores_aptos")
-        .update({
-          ja_votou: true,
-          data_voto: new Date().toISOString(),
-          dispositivo_voto: infoDispositivo.dispositivo_voto,
-          sessao_urna_id: infoDispositivo.sessao_urna_id,
-        })
-        .eq("matricula", eleitorValidado.matricula);
-
-      if (erroEleitor) {
-        console.error("Voto gravado, mas falhou ao atualizar eleitor:", erroEleitor);
-        setMostrarModalConfirmacao(false);
-        setErro(
-          "Seu voto foi enviado, mas houve falha ao atualizar seu status de presença. Avise a comissão eleitoral."
-        );
-        return;
-      }
+      const { error } = await supabase.rpc("registrar_voto", {
+        p_matricula: eleitorValidado.matricula,
+        p_candidato_id: candidatoSelecionado === "BRANCO" ? null : String(candidatoSelecionado),
+        p_dispositivo: infoDispositivo.dispositivo_voto,
+        p_sessao: infoDispositivo.sessao_urna_id,
+      });
+      if (error) throw error;
 
       setMostrarModalConfirmacao(false);
       setVotacaoConcluida(true);
@@ -763,14 +726,14 @@ export default function VotacaoCIPAA() {
                 Confirme sua Identidade
               </p>
               <h2 className="text-xl font-bold text-gray-900">
-                {eleitorValidado.nome}
+                Eleitor apto
               </h2>
               <p className="text-xs text-gray-500">
                 Matrícula:{" "}
                 <strong className="text-gray-700">
                   {eleitorValidado.matricula}
                 </strong>
-                {eleitorValidado.setor ? ` • ${eleitorValidado.setor}` : ""}
+
               </p>
             </div>
 
@@ -808,7 +771,7 @@ export default function VotacaoCIPAA() {
               <div>
                 <p className="text-xs text-gray-500">Eleitor Identificado:</p>
                 <p className="font-bold text-[#005a8d] text-base">
-                  {eleitorValidado.nome}{" "}
+                  Eleitor apto{" "}
                   <span className="text-xs font-normal text-gray-500">
                     (Mat. {eleitorValidado.matricula})
                   </span>

@@ -6,9 +6,6 @@ import PopupNovena from "./components/PopupNovena";
 import Home from "./pages/Home";
 import InstitucionalSubNav from "./components/InstitucionalSubNav";
 import LoginUnificado from "./admin/LoginUnificado";
-import AdminCIPAA from "./admin/AdminCIPAA";
-import AdminHospital from "./admin/AdminHospital"; // Importa o painel administrativo do Hospital
-import AdminEncontro2026 from "./admin/AdminEncontro2026";
 import Agenda from "./pages/Agenda";
 import ObrasMissoes from "./pages/ObrasMissoes";
 import Noticias from "./pages/Noticias";
@@ -67,15 +64,15 @@ export default function App() {
 
             {/* Rotas para a Eleição da CIPAA */}
             <Route path="/votacao-cipaa" element={<VotacaoCIPAA />} />
-            <Route path="/admin/cipaa" element={<AdminCIPAA />} />
+            <Route path="/admin/cipaa" element={<LoginUnificado painelFixo="cipaa" />} />
 
             {/* Rotas dedicadas ao Hospital e Maternidade Santa Maria */}
             <Route path="/hospital" element={<DashboardHospital />} />
-            <Route path="/admin/hospital" element={<AdminHospital />} />
+            <Route path="/admin/hospital" element={<LoginUnificado painelFixo="hospital" />} />
 
             {/* Rotas do Encontro Institucional de Diretores e Coordenadores 2026 */}
             <Route path="/encontro-2026" element={<EncontroInstitucional2026 />} />
-            <Route path="/admin/encontro-2026" element={<AdminEncontro2026 />} />
+            <Route path="/admin/encontro-2026" element={<LoginUnificado painelFixo="encontro2026" />} />
 
             <Route path="/vocacional" element={<Vocacional />} />
             <Route path="/pastoral" element={<Pastoral />} />

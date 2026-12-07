@@ -140,7 +140,7 @@ export default function AdminDashboard({ onLogout }) {
 
     setUploading(true);
     const fileExt = file.name.split('.').pop();
-    const fileName = `${Date.now()}.${fileExt}`;
+    const fileName = `institucional/${crypto.randomUUID()}.${fileExt}`;
     let { error: uploadError } = await supabase.storage.from('images').upload(fileName, file);
 
     if (uploadError) {
@@ -400,21 +400,22 @@ export default function AdminDashboard({ onLogout }) {
     e.preventDefault();
     setErroSenha("");
 
-    const { data, error: fetchError } = await supabase
-      .from("configuracoes_acesso")
-      .select("senha")
-      .eq("perfil", "institucional")
-      .single();
-
-    if (fetchError || !data || data.senha !== senhaAtual) {
-      setErroSenha("A senha atual está incorreta.");
+    const { data: { user } } = await supabase.auth.getUser();
+    if (!user?.email) {
+      setErroSenha("Entre novamente para alterar a senha.");
       return;
     }
 
-    const { error: updateError } = await supabase
-      .from("configuracoes_acesso")
-      .update({ senha: novaSenha })
-      .eq("perfil", "institucional");
+    const { error: fetchError } = await supabase.auth.signInWithPassword({
+      email: user.email,
+      password: senhaAtual,
+    });
+    if (fetchError) {
+      setErroSenha("Não foi possível confirmar a senha atual.");
+      return;
+    }
+
+    const { error: updateError } = await supabase.auth.updateUser({ password: novaSenha });
 
     if (!updateError) {
       setSucessoSenha(true);
@@ -1029,7 +1030,7 @@ export default function AdminDashboard({ onLogout }) {
                 <div className="space-y-6">
                   <div className="flex items-center gap-3 mb-4">
                     <KeyRound className="w-7 h-7 text-[#005a8d]" />
-                    <h2 className="text-2xl font-serif font-bold text-[#005a8d]">Alterar Senha do Painel Institucional</h2>
+                    <h2 className="text-2xl font-serif font-bold text-[#005a8d]">Alterar senha da conta</h2>
                   </div>
 
                   {sucessoSenha && (

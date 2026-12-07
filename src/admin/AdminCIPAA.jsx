@@ -76,6 +76,7 @@ function verificarEncerrada17hBrasilia(dataAberturaIso, agora = new Date()) {
 export default function AdminCIPAA({ onLogout }) {
   const [candidatos, setCandidatos] = useState([]);
   const [votos, setVotos] = useState([]);
+  const [apuracaoDisponivel, setApuracaoDisponivel] = useState(false);
   const [eleitores, setEleitores] = useState([]);
   const [loading, setLoading] = useState(true);
   const [uploading, setUploading] = useState(false);
@@ -105,18 +106,19 @@ export default function AdminCIPAA({ onLogout }) {
     try {
       const [
         { data: candData },
-        { data: votoData },
+        { data: votoData, error: erroApuracao },
         { data: eleitorData },
         { data: configData },
       ] = await Promise.all([
         supabase.from("cipaa_candidatos").select("*"),
-        supabase.from("cipaa_votos").select("*"),
+        supabase.rpc("apuracao_cipaa"),
         supabase.from("cipaa_eleitores_aptos").select("*").order("nome"),
         supabase.from("cipaa_config").select("*").eq("id", 1).maybeSingle(),
       ]);
 
       setCandidatos(candData || []);
       setVotos(votoData || []);
+      setApuracaoDisponivel(!erroApuracao && Array.isArray(votoData));
       setEleitores(eleitorData || []);
 
       if (configData) {
@@ -143,11 +145,6 @@ export default function AdminCIPAA({ onLogout }) {
 
     const channel = supabase
       .channel("admin_cipaa_realtime_changes")
-      .on(
-        "postgres_changes",
-        { event: "*", schema: "public", table: "cipaa_votos" },
-        () => buscarDadosDoBanco()
-      )
       .on(
         "postgres_changes",
         { event: "*", schema: "public", table: "cipaa_eleitores_aptos" },
@@ -187,13 +184,12 @@ export default function AdminCIPAA({ onLogout }) {
     const novoStatus = !eleicaoLiberada;
 
     try {
-      const { error } = await supabase.from("cipaa_config").upsert({
-        id: 1,
+      const { data, error } = await supabase.from("cipaa_config").update({
         eleicao_liberada: novoStatus,
         updated_at: new Date().toISOString(),
-      });
+      }).eq("id", 1).select("id").single();
 
-      if (error) throw error;
+      if (error || !data) throw error || new Error("Configuração indisponível");
       setEleicaoLiberada(novoStatus);
     } catch (err) {
       console.error("Erro ao alterar status da eleição:", err);
@@ -229,7 +225,7 @@ export default function AdminCIPAA({ onLogout }) {
 
           const { error: uploadError } = await supabase.storage
             .from("cipaa-fotos")
-            .upload(filePath, fotoFile, { upsert: true });
+            .upload(filePath, fotoFile);
 
           if (!uploadError) {
             const { data: publicURLData } = supabase.storage
@@ -278,7 +274,11 @@ export default function AdminCIPAA({ onLogout }) {
 
   const handleExcluirCandidato = async (id) => {
     if (confirm("Deseja remover este candidato?")) {
-      await supabase.from("cipaa_candidatos").delete().eq("id", id);
+      const { error } = await supabase.from("cipaa_candidatos").delete().eq("id", id);
+      if (error) {
+        alert("Não foi possível remover este candidato.");
+        return;
+      }
       await buscarDadosDoBanco();
     }
   };
@@ -296,13 +296,12 @@ export default function AdminCIPAA({ onLogout }) {
       .join("");
   };
 
-  const totalGeralVotos = votos.length;
-
   const eleitoresVotantes = eleitores.filter(
     (e) =>
       e.ja_votou === true || e.ja_votou === "true" || e.ja_votou === 1
   );
 
+  const totalGeralVotos = votos.reduce((total, item) => total + Number(item.total), 0);
   const totalEleitoresAptos = eleitores.length;
 
   const percentualParticipacao =
@@ -317,12 +316,12 @@ export default function AdminCIPAA({ onLogout }) {
 
   const resultadosCandidatos = candidatos
     .map((cand) => {
-      const totalVotos = votos.filter((v) => v.candidato_id === cand.id).length;
+      const totalVotos = Number(votos.find((v) => v.candidato_id === cand.id)?.total ?? 0);
       return { ...cand, totalVotos };
     })
     .sort((a, b) => b.totalVotos - a.totalVotos);
 
-  const totalVotosBrancos = votos.filter((v) => !v.candidato_id).length;
+  const totalVotosBrancos = Number(votos.find((v) => v.candidato_id === null)?.total ?? 0);
 
   const eleitoresVotantesFiltrados = eleitoresVotantes.filter(
     (e) =>
@@ -397,6 +396,7 @@ export default function AdminCIPAA({ onLogout }) {
   };
 
   const exportarPDFResultados = () => {
+    if (!encerradaPorHorario17h || !apuracaoDisponivel) return;
     const doc = new jsPDF();
     doc.setFontSize(14);
     doc.setTextColor(0, 40, 69);
@@ -497,6 +497,7 @@ export default function AdminCIPAA({ onLogout }) {
           <button
             type="button"
             onClick={exportarPDFResultados}
+            disabled={!encerradaPorHorario17h || !apuracaoDisponivel}
             className="bg-[#005a8d] hover:bg-[#004068] text-white px-4 py-3 rounded-2xl font-bold text-sm shadow-sm flex items-center gap-2 cursor-pointer transition-all"
           >
             <Download className="w-4 h-4" /> Baixar Resultado Final (PDF)
@@ -690,7 +691,7 @@ export default function AdminCIPAA({ onLogout }) {
           <div>
             <p className="text-xs text-gray-500 font-medium">Total de Votos</p>
             <h3 className="text-2xl font-bold text-[#005a8d]">
-              {totalGeralVotos}
+              {eleitoresVotantes.length}
             </h3>
           </div>
         </div>
@@ -718,7 +719,7 @@ export default function AdminCIPAA({ onLogout }) {
               Votos em Branco
             </p>
             <h3 className="text-2xl font-bold text-gray-700">
-              {totalVotosBrancos}
+              {encerradaPorHorario17h && apuracaoDisponivel ? totalVotosBrancos : "—"}
             </h3>
           </div>
         </div>
@@ -835,12 +836,12 @@ export default function AdminCIPAA({ onLogout }) {
         </div>
       </div>
 
-      {/* Apuração Parcial / Final */}
+      {/* Apuração final */}
       <div className="bg-white rounded-3xl border border-gray-100 shadow-sm p-6 space-y-4">
         <h3 className="font-serif font-bold text-lg text-[#005a8d]">
-          Apuração Parcial / Final (Classificação)
+          Apuração final
         </h3>
-        <div className="overflow-x-auto">
+        {encerradaPorHorario17h && apuracaoDisponivel ? <div className="overflow-x-auto">
           <table className="w-full text-left border-collapse">
             <thead>
               <tr className="bg-gray-50 border-b text-[11px] font-bold text-gray-500 uppercase">
@@ -897,7 +898,7 @@ export default function AdminCIPAA({ onLogout }) {
               </tr>
             </tbody>
           </table>
-        </div>
+        </div> : <p className="text-sm text-gray-600">A apuração fica disponível após o encerramento oficial da votação.</p>}
       </div>
 
       {/* Cadastrar Novo Candidato */}
