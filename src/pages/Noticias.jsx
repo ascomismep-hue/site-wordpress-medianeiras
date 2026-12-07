@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import DOMPurify from "dompurify";
 import { useParams, useNavigate } from "react-router-dom";
 import { supabase } from "@/api/supabaseClient";
 import { Loader2, Church, Calendar, ArrowLeft, Share2, Check } from "lucide-react";
@@ -129,7 +130,12 @@ export default function Noticias() {
 
           <div 
             className="prose prose-blue max-w-none text-gray-700 leading-relaxed text-justify space-y-4 pt-4"
-            dangerouslySetInnerHTML={{ __html: noticiaUnica.conteudo }}
+            dangerouslySetInnerHTML={{
+              __html: DOMPurify.sanitize(noticiaUnica.conteudo ?? "", {
+                USE_PROFILES: { html: true },
+                FORBID_TAGS: ["form", "style"],
+              }),
+            }}
           />
         </article>
       </div>
