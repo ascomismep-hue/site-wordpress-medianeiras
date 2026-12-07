@@ -456,6 +456,10 @@ export default function AdminCIPAA({ onLogout }) {
           </h1>
         </div>
         <div className="flex flex-wrap gap-3">
+          <a href="#/simulacao-cipaa" target="_blank" rel="noopener noreferrer"
+            className="rounded-2xl border border-[#005a8d] px-4 py-3 text-sm font-bold text-[#005a8d]">
+            Abrir urna de teste
+          </a>
           <button
             type="button"
             onClick={exportarPDFListaPresenca}
