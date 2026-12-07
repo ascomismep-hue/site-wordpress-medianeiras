@@ -20,6 +20,8 @@ export default function LoginUnificado({ painelFixo }) {
   const [senha, setSenha] = useState("");
   const [erro, setErro] = useState("");
   const [carregando, setCarregando] = useState(false);
+  const [enviandoRecuperacao, setEnviandoRecuperacao] = useState(false);
+  const [aviso, setAviso] = useState("");
   const [verificando, setVerificando] = useState(true);
   const [paineis, setPaineis] = useState(null);
   const painelSelecionado = painelFixo || tipoPainel;
@@ -76,6 +78,30 @@ export default function LoginUnificado({ painelFixo }) {
     }
   }
 
+  async function enviarLinkDeSenha(e) {
+    const form = e.currentTarget.form;
+    const campoEmail = form.elements.namedItem("admin-email");
+    if (!campoEmail.reportValidity()) return;
+
+    setErro("");
+    setAviso("");
+    setEnviandoRecuperacao(true);
+    try {
+      const redirectTo = new URL(import.meta.env.BASE_URL, window.location.href);
+      redirectTo.search = "";
+      redirectTo.hash = "";
+      const { error } = await supabase.auth.resetPasswordForEmail(email.trim(), {
+        redirectTo: redirectTo.href,
+      });
+      if (error) throw error;
+      setAviso("Se o e-mail estiver cadastrado, você receberá um link para definir a senha.");
+    } catch {
+      setErro("Não foi possível enviar o link agora. Tente novamente em alguns minutos.");
+    } finally {
+      setEnviandoRecuperacao(false);
+    }
+  }
+
   async function handleLogout() {
     const { error } = await supabase.auth.signOut({ scope: "local" });
     if (error) setErro("Não foi possível sair. Tente novamente.");
@@ -124,6 +150,8 @@ export default function LoginUnificado({ painelFixo }) {
             {erro}
           </div>
         )}
+
+        {aviso && <p role="status" className="mb-4 text-sm text-blue-900">{aviso}</p>}
 
         <form onSubmit={handleLogin} className="space-y-4 text-left">
           {!painelFixo && <div>
@@ -249,7 +277,7 @@ export default function LoginUnificado({ painelFixo }) {
           ) : <>
           <div>
             <label htmlFor="admin-email" className="block text-xs font-bold text-gray-700 uppercase tracking-wider mb-2">E-mail</label>
-            <input id="admin-email" type="email" autoComplete="username" required value={email}
+            <input id="admin-email" name="admin-email" type="email" autoComplete="username" required value={email}
               onChange={e => setEmail(e.target.value)} className="w-full px-4 py-3.5 bg-gray-50 border border-gray-200 rounded-2xl" />
           </div>
 
@@ -272,10 +300,15 @@ export default function LoginUnificado({ painelFixo }) {
 
           <button 
             type="submit" 
-            disabled={carregando}
+            disabled={carregando || enviandoRecuperacao}
             className="w-full bg-[#005a8d] hover:bg-[#004068] text-white font-bold py-3.5 rounded-2xl transition-colors shadow-sm text-sm flex items-center justify-center gap-2"
           >
             {carregando ? <Loader2 className="w-5 h-5 animate-spin" /> : "Acessar Painel"}
+          </button>
+          <button type="button" onClick={enviarLinkDeSenha}
+            disabled={enviandoRecuperacao || carregando}
+            className="w-full py-2 text-sm font-semibold text-[#005a8d] underline disabled:opacity-50">
+            {enviandoRecuperacao ? "Enviando link…" : "Criar ou redefinir senha"}
           </button>
           </>}
         </form>
