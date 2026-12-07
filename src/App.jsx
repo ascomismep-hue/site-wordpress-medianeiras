@@ -66,22 +66,19 @@ export default function App() {
             {/* Rotas para a Eleição da CIPAA */}
             <Route path="/votacao-cipaa" element={<VotacaoCIPAA />} />
             <Route path="/simulacao-cipaa" element={<SimulacaoCIPAA />} />
-            <Route path="/admin/cipaa" element={<LoginUnificado painelFixo="cipaa" />} />
 
             {/* Rotas dedicadas ao Hospital e Maternidade Santa Maria */}
             <Route path="/hospital" element={<DashboardHospital />} />
-            <Route path="/admin/hospital" element={<LoginUnificado painelFixo="hospital" />} />
 
             {/* Rotas do Encontro Institucional de Diretores e Coordenadores 2026 */}
             <Route path="/encontro-2026" element={<EncontroInstitucional2026 />} />
-            <Route path="/admin/encontro-2026" element={<LoginUnificado painelFixo="encontro2026" />} />
 
             <Route path="/vocacional" element={<Vocacional />} />
             <Route path="/pastoral" element={<Pastoral />} />
             <Route path="/contato" element={<Contato />} />
             <Route path="/doacoes" element={<Doacoes />} />
             <Route path="/obras-e-missoes" element={<ObrasMissoes />} />
-            <Route path="/admin" element={<LoginUnificado />} />
+            <Route path="/admin/:painel?" element={<LoginUnificado />} />
           </Routes>
         </main>
 
