@@ -56,7 +56,13 @@ function obterInfoDispositivoUrna() {
   };
 }
 
-export default function VotacaoCIPAA() {
+const horarioAtual = () => new Date();
+
+export default function VotacaoCIPAA({
+  api = supabase,
+  agora = horarioAtual,
+  identificarUrna = obterInfoDispositivoUrna,
+}) {
   const [matricula, setMatricula] = useState("");
   const [eleitorValidado, setEleitorValidado] = useState(null);
   const [identidadeConfirmada, setIdentidadeConfirmada] = useState(false);
@@ -78,13 +84,13 @@ export default function VotacaoCIPAA() {
   // Data oficial conforme Edital (10/12/2026 às 07h00, encerrando às 17h00 Brasília)
   const [dataAbertura, setDataAbertura] = useState(ABERTURA_CIPAA);
   const [janelaBrasilia, setJanelaBrasilia] = useState(() =>
-    avaliarJanelaBrasilia(ABERTURA_CIPAA)
+    avaliarJanelaBrasilia(ABERTURA_CIPAA, agora())
   );
 
   // Atualiza relógio/regra de 17h de Brasília a cada segundo
   useEffect(() => {
     const atualizarJanela = () => {
-      const info = avaliarJanelaBrasilia(dataAbertura, new Date());
+      const info = avaliarJanelaBrasilia(dataAbertura, agora());
       setJanelaBrasilia(info);
 
       if (info.encerradaPorHorario) {
@@ -103,7 +109,7 @@ export default function VotacaoCIPAA() {
     atualizarJanela();
     const timer = setInterval(atualizarJanela, 1000);
     return () => clearInterval(timer);
-  }, [dataAbertura, liberadaNoPainel, statusEleicao]);
+  }, [agora, dataAbertura, liberadaNoPainel, statusEleicao]);
 
   // Continua consultando a liberação enquanto a cabine está em uso.
   useEffect(() => {
@@ -111,7 +117,7 @@ export default function VotacaoCIPAA() {
 
     async function verificarStatusEleicao() {
       try {
-        const { data: configData, error } = await supabase
+        const { data: configData, error } = await api
           .from("cipaa_config")
           .select("data_inicio,eleicao_liberada")
           .eq("id", 1)
@@ -127,7 +133,7 @@ export default function VotacaoCIPAA() {
         const estaLiberada = Boolean(configData?.eleicao_liberada);
         setLiberadaNoPainel(estaLiberada);
 
-        const info = avaliarJanelaBrasilia(dataInicioRef, new Date());
+        const info = avaliarJanelaBrasilia(dataInicioRef, agora());
         setJanelaBrasilia(info);
 
         if (info.encerradaPorHorario) {
@@ -141,7 +147,7 @@ export default function VotacaoCIPAA() {
         console.error("Erro ao verificar status da eleição:", err);
         if (ativo) {
           setLiberadaNoPainel(false);
-          const info = avaliarJanelaBrasilia(dataAbertura, new Date());
+          const info = avaliarJanelaBrasilia(dataAbertura, agora());
           setStatusEleicao(
             info.encerradaPorHorario ? "encerrada_17h" : "bloqueada_manual"
           );
@@ -156,7 +162,7 @@ export default function VotacaoCIPAA() {
       ativo = false;
       clearInterval(interval);
     };
-  }, [dataAbertura]);
+  }, [agora, api, dataAbertura]);
 
   // Carregar candidatos
   useEffect(() => {
@@ -164,7 +170,7 @@ export default function VotacaoCIPAA() {
 
     async function carregarCandidatos() {
       try {
-        const { data, error } = await supabase.rpc("listar_candidaturas_cipaa");
+        const { data, error } = await api.rpc("listar_candidaturas_cipaa");
         if (error) throw error;
         if (ativo) setCandidatos(data ?? []);
       } catch (err) {
@@ -177,7 +183,7 @@ export default function VotacaoCIPAA() {
     return () => {
       ativo = false;
     };
-  }, [tentativaCandidatos]);
+  }, [api, tentativaCandidatos]);
 
   const resetarCabineCompleta = () => {
     setVotacaoConcluida(false);
@@ -211,7 +217,7 @@ export default function VotacaoCIPAA() {
     setLoading(true);
     setErro("");
 
-    if (avaliarJanelaBrasilia(dataAbertura, new Date()).encerradaPorHorario) {
+    if (avaliarJanelaBrasilia(dataAbertura, agora()).encerradaPorHorario) {
       setStatusEleicao("encerrada_17h");
       setLoading(false);
       return;
@@ -226,7 +232,7 @@ export default function VotacaoCIPAA() {
     }
 
     try {
-      const { data, error } = await supabase
+      const { data, error } = await api
         .rpc("validar_eleitor", { p_matricula: matriculaLimpa });
 
       if (error) throw error;
@@ -247,7 +253,7 @@ export default function VotacaoCIPAA() {
   };
 
   const handleConfirmarIdentidade = () => {
-    if (avaliarJanelaBrasilia(dataAbertura, new Date()).encerradaPorHorario) {
+    if (avaliarJanelaBrasilia(dataAbertura, agora()).encerradaPorHorario) {
       setStatusEleicao("encerrada_17h");
       return;
     }
@@ -267,7 +273,7 @@ export default function VotacaoCIPAA() {
   const handleConfirmarVotoFinal = async () => {
     if (statusEleicao !== "aberta" || loading || !eleitorValidado || candidatoSelecionado === null) return;
 
-    if (avaliarJanelaBrasilia(dataAbertura, new Date()).encerradaPorHorario) {
+    if (avaliarJanelaBrasilia(dataAbertura, agora()).encerradaPorHorario) {
       setMostrarModalConfirmacao(false);
       setStatusEleicao("encerrada_17h");
       setErro("O prazo de votação encerrou pontualmente às 17h (horário de Brasília).");
@@ -278,8 +284,8 @@ export default function VotacaoCIPAA() {
     setErro("");
 
     try {
-      const infoDispositivo = obterInfoDispositivoUrna();
-      const { error } = await supabase.rpc("registrar_voto", {
+      const infoDispositivo = identificarUrna();
+      const { error } = await api.rpc("registrar_voto", {
         p_matricula: eleitorValidado.matricula,
         p_candidato_id: candidatoSelecionado === "BRANCO" ? null : String(candidatoSelecionado),
         p_dispositivo: infoDispositivo.dispositivo_voto,
