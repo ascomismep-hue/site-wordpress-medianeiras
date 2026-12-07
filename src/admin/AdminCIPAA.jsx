@@ -1,3 +1,4 @@
+import { ABERTURA_CIPAA, FUSO_BRASILIA, avaliarJanelaBrasilia, obterDataBrasilia } from "../utils/janelaCipaa.js";
 import { useState, useEffect, useRef } from "react";
 import { supabase } from "@/api/supabaseClient";
 import {
@@ -22,73 +23,24 @@ import {
 import jsPDF from "jspdf";
 import "jspdf-autotable";
 
-const FUSO_BRASILIA = "America/Sao_Paulo";
-
-function obterPartesBrasilia(data = new Date()) {
-  const formatter = new Intl.DateTimeFormat("en-CA", {
-    timeZone: FUSO_BRASILIA,
-    year: "numeric",
-    month: "2-digit",
-    day: "2-digit",
-    hour: "2-digit",
-    minute: "2-digit",
-    second: "2-digit",
-    hour12: false,
-  });
-
-  const partes = Object.fromEntries(
-    formatter
-      .formatToParts(data)
-      .filter((p) => p.type !== "literal")
-      .map((p) => [p.type, p.value])
-  );
-
-  return {
-    dataIsoBrasilia: `${partes.year}-${partes.month}-${partes.day}`,
-    segundosDesdeMeiaNoite:
-      Number(partes.hour) * 3600 +
-      Number(partes.minute) * 60 +
-      Number(partes.second),
-  };
-}
-
-function verificarEncerrada17hBrasilia(dataAberturaIso, agora = new Date()) {
-  const agoraBr = obterPartesBrasilia(agora);
-
-  let diaEleicaoIso = "2026-12-10";
-  if (dataAberturaIso) {
-    const parsed = new Date(dataAberturaIso);
-    if (!Number.isNaN(parsed.getTime())) {
-      diaEleicaoIso = obterPartesBrasilia(parsed).dataIsoBrasilia;
-    } else if (/^\d{4}-\d{2}-\d{2}/.test(dataAberturaIso)) {
-      diaEleicaoIso = dataAberturaIso.slice(0, 10);
-    }
-  }
-
-  const LIMITE_17H_SEGUNDOS = 17 * 3600;
-  return (
-    agoraBr.dataIsoBrasilia > diaEleicaoIso ||
-    (agoraBr.dataIsoBrasilia === diaEleicaoIso &&
-      agoraBr.segundosDesdeMeiaNoite >= LIMITE_17H_SEGUNDOS)
-  );
-}
-
 export default function AdminCIPAA({ onLogout }) {
   const [candidatos, setCandidatos] = useState([]);
   const [votos, setVotos] = useState([]);
   const [apuracaoDisponivel, setApuracaoDisponivel] = useState(false);
   const [eleitores, setEleitores] = useState([]);
   const [loading, setLoading] = useState(true);
+  const [dadosDisponiveis, setDadosDisponiveis] = useState(false);
+  const sincronizando = useRef(false);
   const [uploading, setUploading] = useState(false);
   const [buscaVotante, setBuscaVotante] = useState("");
 
   // Estado da Liberação Manual e Janela de Brasília
   const [eleicaoLiberada, setEleicaoLiberada] = useState(false);
   const [dataInicioEleicao, setDataInicioEleicao] = useState(
-    "2026-12-10T07:00:00-03:00"
+    ABERTURA_CIPAA
   );
   const [encerradaPorHorario17h, setEncerradaPorHorario17h] = useState(() =>
-    verificarEncerrada17hBrasilia("2026-12-10T07:00:00-03:00")
+    avaliarJanelaBrasilia(ABERTURA_CIPAA).encerradaPorHorario
   );
   const [atualizandoStatus, setAtualizandoStatus] = useState(false);
 
@@ -103,12 +55,14 @@ export default function AdminCIPAA({ onLogout }) {
   const [diaVotacao, setDiaVotacao] = useState(1);
 
   const buscarDadosDoBanco = async () => {
+    if (sincronizando.current) return;
+    sincronizando.current = true;
     try {
       const [
-        { data: candData },
+        { data: candData, error: erroCandidatos },
         { data: votoData, error: erroApuracao },
-        { data: eleitorData },
-        { data: configData },
+        { data: eleitorData, error: erroEleitores },
+        { data: configData, error: erroConfig },
       ] = await Promise.all([
         supabase.from("cipaa_candidatos").select("*"),
         supabase.rpc("apuracao_cipaa"),
@@ -116,6 +70,11 @@ export default function AdminCIPAA({ onLogout }) {
         supabase.from("cipaa_config").select("*").eq("id", 1).maybeSingle(),
       ]);
 
+      const erroConsulta = erroCandidatos || erroEleitores || erroConfig;
+      if (erroConsulta) throw erroConsulta;
+      if (!configData?.data_inicio) throw new Error("Horário eleitoral indisponível");
+
+      setDadosDisponiveis(true);
       setCandidatos(candData || []);
       setVotos(votoData || []);
       setApuracaoDisponivel(!erroApuracao && Array.isArray(votoData));
@@ -128,7 +87,11 @@ export default function AdminCIPAA({ onLogout }) {
         }
       }
     } catch (err) {
+      setDadosDisponiveis(false);
+      setApuracaoDisponivel(false);
       console.error("Erro ao sincronizar dados do painel:", err);
+    } finally {
+      sincronizando.current = false;
     }
   };
 
@@ -171,7 +134,7 @@ export default function AdminCIPAA({ onLogout }) {
   useEffect(() => {
     const checar17h = () => {
       setEncerradaPorHorario17h(
-        verificarEncerrada17hBrasilia(dataInicioEleicao, new Date())
+        avaliarJanelaBrasilia(dataInicioEleicao).encerradaPorHorario
       );
     };
     checar17h();
@@ -180,6 +143,7 @@ export default function AdminCIPAA({ onLogout }) {
   }, [dataInicioEleicao]);
 
   const handleToggleEleicao = async () => {
+    if (!dadosDisponiveis || encerradaPorHorario17h || atualizandoStatus) return;
     setAtualizandoStatus(true);
     const novoStatus = !eleicaoLiberada;
 
@@ -390,7 +354,7 @@ export default function AdminCIPAA({ onLogout }) {
 
     doc.save(
       `Lista_Presenca_Votantes_CIPAA_${
-        obterPartesBrasilia().dataIsoBrasilia
+        obterDataBrasilia()
       }.pdf`
     );
   };
@@ -461,7 +425,7 @@ export default function AdminCIPAA({ onLogout }) {
 
     doc.save(
       `Apuracao_CIPAA_Dia_${diaVotacao}_${
-        obterPartesBrasilia().dataIsoBrasilia
+        obterDataBrasilia()
       }.pdf`
     );
   };
@@ -473,6 +437,11 @@ export default function AdminCIPAA({ onLogout }) {
       </div>
     );
   }
+
+  const antesDaAbertura = avaliarJanelaBrasilia(dataInicioEleicao).antesDeAbrir;
+  const horarioAbertura = new Date(dataInicioEleicao).toLocaleString("pt-BR", {
+    timeZone: "America/Sao_Paulo", dateStyle: "short", timeStyle: "short",
+  });
 
   return (
     <div className="max-w-7xl mx-auto py-12 px-4 space-y-8">
@@ -490,6 +459,7 @@ export default function AdminCIPAA({ onLogout }) {
           <button
             type="button"
             onClick={exportarPDFListaPresenca}
+            disabled={!dadosDisponiveis}
             className="bg-emerald-700 hover:bg-emerald-800 text-white px-4 py-3 rounded-2xl font-bold text-sm shadow-sm flex items-center gap-2 cursor-pointer transition-all"
           >
             <FileCheck className="w-4 h-4" /> Baixar Lista de Presença (PDF)
@@ -497,7 +467,7 @@ export default function AdminCIPAA({ onLogout }) {
           <button
             type="button"
             onClick={exportarPDFResultados}
-            disabled={!encerradaPorHorario17h || !apuracaoDisponivel}
+            disabled={!dadosDisponiveis || !encerradaPorHorario17h || !apuracaoDisponivel}
             className="bg-[#005a8d] hover:bg-[#004068] text-white px-4 py-3 rounded-2xl font-bold text-sm shadow-sm flex items-center gap-2 cursor-pointer transition-all"
           >
             <Download className="w-4 h-4" /> Baixar Resultado Final (PDF)
@@ -513,6 +483,12 @@ export default function AdminCIPAA({ onLogout }) {
           )}
         </div>
       </div>
+
+      {!dadosDisponiveis && (
+        <p role="alert" className="rounded-2xl border border-amber-200 bg-amber-50 p-4 text-sm text-amber-900">
+          A consulta à urna falhou. Os dados exibidos podem estar desatualizados. Aguarde a próxima atualização antes de operar o painel.
+        </p>
+      )}
 
       {/* CONTROLE MANUAL DE LIBERAÇÃO DA ELEIÇÃO */}
       <div
@@ -550,14 +526,16 @@ export default function AdminCIPAA({ onLogout }) {
               {encerradaPorHorario17h
                 ? "Janela Encerrada às 17h (Brasília)"
                 : eleicaoLiberada
-                ? "Eleição LIBERADA para Votação"
+                ? (antesDaAbertura ? "Liberação programada" : "Eleição liberada para votação")
                 : "Eleição BLOQUEADA / Aguardando Liberação"}
             </h3>
             <p className="text-xs text-gray-600 mt-0.5">
               {encerradaPorHorario17h
                 ? "O horário limite de 17h00 (Brasília) foi atingido; a urna já bloqueia novos votos automaticamente."
                 : eleicaoLiberada
-                ? "Os colaboradores podem acessar a urna e registrar o voto até às 17h00 (Brasília)."
+                ? (antesDaAbertura
+                  ? `A urna abrirá em ${horarioAbertura} (Brasília), se a liberação for mantida.`
+                  : "Os colaboradores podem votar até as 17h (Brasília).")
                 : "A votação está bloqueada no painel. Os colaboradores não conseguirão votar até que seja liberada."}
             </p>
           </div>
@@ -566,7 +544,7 @@ export default function AdminCIPAA({ onLogout }) {
         <button
           type="button"
           onClick={handleToggleEleicao}
-          disabled={atualizandoStatus}
+          disabled={!dadosDisponiveis || encerradaPorHorario17h || atualizandoStatus}
           className={`px-6 py-3.5 rounded-2xl font-bold text-sm shadow-md flex items-center gap-2 transition-all cursor-pointer disabled:opacity-50 ${
             eleicaoLiberada
               ? "bg-rose-600 hover:bg-rose-700 text-white"
@@ -580,7 +558,7 @@ export default function AdminCIPAA({ onLogout }) {
           )}
           {eleicaoLiberada
             ? "Bloquear Votação Agora"
-            : "Liberar Votação Agora"}
+            : antesDaAbertura ? "Liberar para o horário oficial" : "Liberar votação agora"}
         </button>
       </div>
 
