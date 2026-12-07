@@ -333,6 +333,7 @@ export default function EncontroInstitucional2026({
   async function handleCheckinSubmit(e) {
     e.preventDefault();
     setErroCheckin("");
+    setCheckinConfirmado(null);
 
     if (!checkinForm.nome.trim() || !checkinForm.unidade.trim()) {
       setErroCheckin("Preencha o seu nome completo e a unidade.");
@@ -352,21 +353,7 @@ export default function EncontroInstitucional2026({
         .from("encontro_2026_checkins")
         .insert([registro]);
 
-      if (error) {
-        console.warn(
-          "Check-in salvo localmente (tabela pendente):",
-          error.message
-        );
-      }
-
-      const historicoLocal = JSON.parse(
-        localStorage.getItem("irimep_encontro_2026_checkins") || "[]"
-      );
-      historicoLocal.unshift(registro);
-      localStorage.setItem(
-        "irimep_encontro_2026_checkins",
-        JSON.stringify(historicoLocal)
-      );
+      if (error) throw error;
 
       setCheckinConfirmado(registro);
       setCheckinForm({

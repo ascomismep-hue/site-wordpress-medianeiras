@@ -51,6 +51,7 @@ function lerArquivoComoDataURL(file) {
 export default function AdminEncontro2026({ onLogout }) {
   const [materiais, setMateriais] = useState([]);
   const [checkins, setCheckins] = useState([]);
+  const [checkinsDisponiveis, setCheckinsDisponiveis] = useState(false);
   const [carregando, setCarregando] = useState(true);
   const [atualizando, setAtualizando] = useState(false);
   const [enviandoArquivo, setEnviandoArquivo] = useState(false);
@@ -104,31 +105,16 @@ export default function AdminEncontro2026({ onLogout }) {
         }
       }
 
-      if (!checkinsErr && Array.isArray(checkinsData)) {
-        setCheckins(checkinsData);
-      } else {
-        const locais = JSON.parse(
-          localStorage.getItem("irimep_encontro_2026_checkins") || "[]"
-        );
-        setCheckins(locais);
-        if (checkinsErr) {
-          setFeedback({
-            tipo: "alerta",
-            mensagem:
-              "A apresentar check-ins guardados localmente neste navegador (tabela remota indisponível ou sem acesso).",
-          });
-        }
-      }
+      if (checkinsErr) throw checkinsErr;
+      setCheckins(checkinsData ?? []);
+      setCheckinsDisponiveis(true);
     } catch (err) {
       console.error("Erro ao carregar dados do admin:", err);
-      const locais = JSON.parse(
-        localStorage.getItem("irimep_encontro_2026_checkins") || "[]"
-      );
-      setCheckins(locais);
+      setCheckins([]);
+      setCheckinsDisponiveis(false);
       setFeedback({
         tipo: "alerta",
-        mensagem:
-          "Não foi possível consultar o servidor; a apresentar dados locais disponíveis.",
+        mensagem: "Não foi possível consultar a lista oficial de check-ins. Tente atualizar o painel.",
       });
     } finally {
       setCarregando(false);
@@ -664,7 +650,7 @@ export default function AdminEncontro2026({ onLogout }) {
               <div className="flex items-center justify-between gap-2 pb-4 border-b border-slate-100">
                 <h2 className="text-base font-bold text-[#003682] flex items-center gap-2">
                   <UserCheck className="w-4 h-4 text-[#f38b1e]" />
-                  Check-ins Registados ({checkins.length})
+                  Check-ins registrados {checkinsDisponiveis && `(${checkins.length})`}
                 </h2>
 
                 <button
@@ -678,7 +664,9 @@ export default function AdminEncontro2026({ onLogout }) {
                 </button>
               </div>
 
-              {checkins.length === 0 ? (
+              {!checkinsDisponiveis ? (
+                <p className="py-10 text-center text-sm text-slate-500">Lista oficial indisponível.</p>
+              ) : checkins.length === 0 ? (
                 <p className="py-10 text-center text-sm text-slate-500">
                   Nenhum check-in registado até ao momento.
                 </p>
