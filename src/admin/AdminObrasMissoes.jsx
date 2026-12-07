@@ -59,7 +59,7 @@ export default function AdminObrasMissoes({ onLogout }) {
 
     setUploading(true);
     const fileExt = file.name.split('.').pop();
-    const fileName = `${Date.now()}.${fileExt}`;
+    const fileName = `obras/${crypto.randomUUID()}.${fileExt}`;
     let { error: uploadError } = await supabase.storage.from('images').upload(fileName, file);
 
     if (uploadError) {

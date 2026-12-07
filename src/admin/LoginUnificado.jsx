@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { supabase } from "@/api/supabaseClient";
 import { 
   Shield, Lock, Calendar, Church, Heart, Loader2, Newspaper, 
@@ -14,53 +14,76 @@ import AdminCIPAA from "./AdminCIPAA";
 import AdminHospital from "./AdminHospital"; // Importa o painel administrativo do Hospital
 import AdminEncontro2026 from "./AdminEncontro2026";
 
-export default function LoginUnificado() {
-  const [tipoPainel, setTipoPainel] = useState("institucional");
+export default function LoginUnificado({ painelFixo }) {
+  const [tipoPainel, setTipoPainel] = useState(painelFixo || "institucional");
+  const [email, setEmail] = useState("");
   const [senha, setSenha] = useState("");
-  const [erro, setErro] = useState(false);
+  const [erro, setErro] = useState("");
   const [carregando, setCarregando] = useState(false);
-  const [logado, setLogado] = useState(() => {
-    const saved = sessionStorage.getItem("irimep_painel_logado");
-    return saved ? JSON.parse(saved) : null;
-  });
+  const [verificando, setVerificando] = useState(true);
+  const [paineis, setPaineis] = useState(null);
+  const painelSelecionado = painelFixo || tipoPainel;
+  const logado = paineis?.includes(painelSelecionado) ? { tipo: painelSelecionado } : null;
+
+  useEffect(() => {
+    let versao = 0;
+    let timer;
+    const { data: { subscription } } = supabase.auth.onAuthStateChange((evento, sessao) => {
+      const atual = ++versao;
+      clearTimeout(timer);
+      if (!sessao) {
+        setPaineis(null);
+        setVerificando(false);
+        return;
+      }
+
+      timer = setTimeout(async () => {
+        try {
+          const { data, error } = await supabase.from("admin_panel_access").select("panel");
+          if (atual !== versao) return;
+          if (error) throw error;
+          setPaineis(data.map(({ panel }) => panel));
+        } catch {
+          if (atual !== versao) return;
+          setPaineis([]);
+          setErro("Não foi possível verificar as permissões. Tente novamente.");
+        } finally {
+          if (atual === versao) setVerificando(false);
+        }
+      }, 0);
+    });
+    return () => {
+      versao++;
+      clearTimeout(timer);
+      subscription.unsubscribe();
+    };
+  }, []);
 
   async function handleLogin(e) {
     e.preventDefault();
     setCarregando(true);
-    setErro(false);
-
+    setVerificando(true);
+    setErro("");
     try {
-      // Busca a senha cadastrada no Supabase para o perfil escolhido
-      const { data, error } = await supabase
-        .from("configuracoes_acesso")
-        .select("senha")
-        .eq("perfil", tipoPainel)
-        .single();
-
-      if (error || !data) {
-        setErro(true);
-      } else if (senha === data.senha) {
-        const sessaoInfo = { tipo: tipoPainel };
-        sessionStorage.setItem("irimep_painel_logado", JSON.stringify(sessaoInfo));
-        setLogado(sessaoInfo);
-      } else {
-        setErro(true);
-        setSenha("");
-      }
-    } catch (err) {
-      console.error("Erro no login:", err);
-      setErro(true);
+      const { error } = await supabase.auth.signInWithPassword({ email: email.trim(), password: senha });
+      if (error) throw error;
+    } catch {
+      setErro("Não foi possível entrar. Verifique o e-mail e a senha.");
+      setVerificando(false);
+    } finally {
+      setSenha("");
+      setCarregando(false);
     }
-    setCarregando(false);
   }
 
-  function handleLogout() {
-    sessionStorage.removeItem("irimep_painel_logado");
-    sessionStorage.removeItem("irimep_auth");
-    sessionStorage.removeItem("irimep_agenda_auth");
-    setLogado(null);
-    setSenha("");
-    window.location.reload();
+  async function handleLogout() {
+    const { error } = await supabase.auth.signOut({ scope: "local" });
+    if (error) setErro("Não foi possível sair. Tente novamente.");
+    else setErro("");
+  }
+
+  if (verificando) {
+    return <div role="status" className="py-32 text-center">Verificando acesso…</div>;
   }
 
   // Renderização condicional dos painéis após login
@@ -94,23 +117,23 @@ export default function LoginUnificado() {
         </div>
         
         <h1 className="text-2xl font-serif font-bold text-[#005a8d] mb-2">Área Restrita</h1>
-        <p className="text-gray-500 text-sm mb-6">Selecione o painel que deseja gerenciar e digite sua senha.</p>
+        <p className="text-gray-500 text-sm mb-6">{paineis ? "Escolha um painel autorizado para a sua conta." : "Entre com seu e-mail e sua senha."}</p>
 
         {erro && (
           <div className="bg-red-50 text-red-600 p-3.5 rounded-xl mb-6 text-sm font-medium border border-red-100">
-            Senha incorreta para o painel selecionado. Tente novamente.
+            {erro}
           </div>
         )}
 
         <form onSubmit={handleLogin} className="space-y-4 text-left">
-          <div>
+          {!painelFixo && <div>
             <label className="block text-xs font-bold text-gray-700 uppercase tracking-wider mb-2">Selecione o Painel</label>
             <div className="grid grid-cols-2 sm:grid-cols-3 gap-2">
               <button
                 type="button"
-                onClick={() => { setTipoPainel("institucional"); setErro(false); }}
+                onClick={() => { setTipoPainel("institucional"); setErro(""); }}
                 className={`py-3 px-2 rounded-xl font-bold text-[11px] flex flex-col items-center justify-center gap-1.5 border transition-all ${
-                  tipoPainel === "institucional" 
+                  painelSelecionado === "institucional"
                     ? "bg-[#005a8d] text-white border-[#005a8d] shadow-sm" 
                     : "bg-gray-50 text-gray-600 border-gray-200 hover:bg-gray-100"
                 }`}
@@ -120,9 +143,9 @@ export default function LoginUnificado() {
               
               <button
                 type="button"
-                onClick={() => { setTipoPainel("noticias"); setErro(false); }}
+                onClick={() => { setTipoPainel("noticias"); setErro(""); }}
                 className={`py-3 px-2 rounded-xl font-bold text-[11px] flex flex-col items-center justify-center gap-1.5 border transition-all ${
-                   tipoPainel === "noticias" 
+                   painelSelecionado === "noticias"
                      ? "bg-[#005a8d] text-white border-[#005a8d] shadow-sm" 
                      : "bg-gray-50 text-gray-600 border-gray-200 hover:bg-gray-100"
                 }`}
@@ -132,9 +155,9 @@ export default function LoginUnificado() {
               
               <button
                 type="button"
-                onClick={() => { setTipoPainel("doacoes"); setErro(false); }}
+                onClick={() => { setTipoPainel("doacoes"); setErro(""); }}
                 className={`py-3 px-2 rounded-xl font-bold text-[11px] flex flex-col items-center justify-center gap-1.5 border transition-all ${
-                   tipoPainel === "doacoes" 
+                   painelSelecionado === "doacoes"
                      ? "bg-[#005a8d] text-white border-[#005a8d] shadow-sm" 
                      : "bg-gray-50 text-gray-600 border-gray-200 hover:bg-gray-100"
                 }`}
@@ -144,9 +167,9 @@ export default function LoginUnificado() {
               
               <button
                 type="button"
-                onClick={() => { setTipoPainel("vocacional"); setErro(false); }}
+                onClick={() => { setTipoPainel("vocacional"); setErro(""); }}
                 className={`py-3 px-2 rounded-xl font-bold text-[11px] flex flex-col items-center justify-center gap-1.5 border transition-all ${
-                   tipoPainel === "vocacional" 
+                   painelSelecionado === "vocacional"
                      ? "bg-[#005a8d] text-white border-[#005a8d] shadow-sm" 
                      : "bg-gray-50 text-gray-600 border-gray-200 hover:bg-gray-100"
                 }`}
@@ -156,9 +179,9 @@ export default function LoginUnificado() {
               
               <button
                 type="button"
-                onClick={() => { setTipoPainel("agenda"); setErro(false); }}
+                onClick={() => { setTipoPainel("agenda"); setErro(""); }}
                 className={`py-3 px-2 rounded-xl font-bold text-[11px] flex flex-col items-center justify-center gap-1.5 border transition-all ${
-                  tipoPainel === "agenda" 
+                  painelSelecionado === "agenda"
                     ? "bg-[#005a8d] text-white border-[#005a8d] shadow-sm" 
                     : "bg-gray-50 text-gray-600 border-gray-200 hover:bg-gray-100"
                 }`}
@@ -168,9 +191,9 @@ export default function LoginUnificado() {
               
               <button
                 type="button"
-                onClick={() => { setTipoPainel("obras"); setErro(false); }}
+                onClick={() => { setTipoPainel("obras"); setErro(""); }}
                 className={`py-3 px-2 rounded-xl font-bold text-[11px] flex flex-col items-center justify-center gap-1.5 border transition-all ${
-                  tipoPainel === "obras" 
+                  painelSelecionado === "obras"
                     ? "bg-[#005a8d] text-white border-[#005a8d] shadow-sm" 
                     : "bg-gray-50 text-gray-600 border-gray-200 hover:bg-gray-100"
                 }`}
@@ -180,9 +203,9 @@ export default function LoginUnificado() {
 
               <button
                 type="button"
-                onClick={() => { setTipoPainel("cipaa"); setErro(false); }}
+                onClick={() => { setTipoPainel("cipaa"); setErro(""); }}
                 className={`py-3 px-2 rounded-xl font-bold text-[11px] flex flex-col items-center justify-center gap-1.5 border transition-all border-emerald-200 ${
-                  tipoPainel === "cipaa" 
+                  painelSelecionado === "cipaa"
                     ? "bg-emerald-800 text-white border-emerald-800 shadow-sm" 
                     : "bg-emerald-50/50 text-emerald-900 border-emerald-100 hover:bg-emerald-100"
                 }`}
@@ -193,9 +216,9 @@ export default function LoginUnificado() {
               {/* Botão para o Painel Administrativo do Hospital */}
               <button
                 type="button"
-                onClick={() => { setTipoPainel("hospital"); setErro(false); }}
+                onClick={() => { setTipoPainel("hospital"); setErro(""); }}
                 className={`py-3 px-2 rounded-xl font-bold text-[11px] flex flex-col items-center justify-center gap-1.5 border transition-all border-blue-200 ${
-                  tipoPainel === "hospital" 
+                  painelSelecionado === "hospital"
                     ? "bg-[#003b6f] text-white border-[#003b6f] shadow-sm" 
                     : "bg-blue-50/50 text-[#003b6f] border-blue-100 hover:bg-blue-100"
                 }`}
@@ -206,9 +229,9 @@ export default function LoginUnificado() {
               {/* Botão para o Painel do Encontro Institucional 2026 */}
               <button
                 type="button"
-                onClick={() => { setTipoPainel("encontro2026"); setErro(false); }}
+                onClick={() => { setTipoPainel("encontro2026"); setErro(""); }}
                 className={`py-3 px-2 rounded-xl font-bold text-[11px] flex flex-col items-center justify-center gap-1.5 border transition-all border-amber-200 ${
-                  tipoPainel === "encontro2026" 
+                  painelSelecionado === "encontro2026"
                     ? "bg-[#f38b1e] text-white border-[#f38b1e] shadow-sm" 
                     : "bg-amber-50/60 text-[#9a4e00] border-amber-100 hover:bg-amber-100"
                 }`}
@@ -216,6 +239,18 @@ export default function LoginUnificado() {
                 <Users className="w-4 h-4 text-[#f38b1e]" /> Encontro 2026
               </button>
             </div>
+          </div>}
+
+          {paineis ? (
+            <div className="space-y-3">
+              <p role="status">Sua conta não tem permissão para este painel.</p>
+              <button type="button" onClick={handleLogout}>Sair da conta</button>
+            </div>
+          ) : <>
+          <div>
+            <label htmlFor="admin-email" className="block text-xs font-bold text-gray-700 uppercase tracking-wider mb-2">E-mail</label>
+            <input id="admin-email" type="email" autoComplete="username" required value={email}
+              onChange={e => setEmail(e.target.value)} className="w-full px-4 py-3.5 bg-gray-50 border border-gray-200 rounded-2xl" />
           </div>
 
           <div>
@@ -225,10 +260,10 @@ export default function LoginUnificado() {
                 <Lock className="w-4 h-4" />
               </span>
               <input 
-                type="password" 
+                type="password" autoComplete="current-password"
                 placeholder="Digite a senha..."
                 value={senha}
-                onChange={e => { setSenha(e.target.value); setErro(false); }}
+                onChange={e => { setSenha(e.target.value); setErro(""); }}
                 required
                 className="w-full pl-11 pr-4 py-3.5 bg-gray-50 border border-gray-200 rounded-2xl text-gray-800 placeholder-gray-400 focus:outline-none focus:border-[#005a8d] focus:bg-white transition-all text-sm"
               />
@@ -242,6 +277,7 @@ export default function LoginUnificado() {
           >
             {carregando ? <Loader2 className="w-5 h-5 animate-spin" /> : "Acessar Painel"}
           </button>
+          </>}
         </form>
       </div>
     </div>

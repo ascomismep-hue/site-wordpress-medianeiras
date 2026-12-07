@@ -69,7 +69,7 @@ export default function AdminNoticias({ onLogout }) {
 
     setUploading(true);
     const fileExt = file.name.split('.').pop();
-    const fileName = `noticia_${Date.now()}.${fileExt}`;
+    const fileName = `noticias/${crypto.randomUUID()}.${fileExt}`;
     let { error: uploadError } = await supabase.storage.from('images').upload(fileName, file);
 
     if (uploadError) {
