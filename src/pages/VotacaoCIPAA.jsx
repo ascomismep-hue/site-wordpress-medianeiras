@@ -17,7 +17,7 @@ import {
   LogOut,
 } from "lucide-react";
 
-const FUSO_BRASILIA = "America/Sao_Paulo";
+import { ABERTURA_CIPAA, avaliarJanelaBrasilia } from "../utils/janelaCipaa.js";
 
 function obterInfoDispositivoUrna() {
   let sessaoId = localStorage.getItem("cipaa_urna_device_id");
@@ -56,98 +56,14 @@ function obterInfoDispositivoUrna() {
   };
 }
 
-function obterPartesBrasilia(data = new Date()) {
-  const formatter = new Intl.DateTimeFormat("en-CA", {
-    timeZone: FUSO_BRASILIA,
-    year: "numeric",
-    month: "2-digit",
-    day: "2-digit",
-    hour: "2-digit",
-    minute: "2-digit",
-    second: "2-digit",
-    hour12: false,
-  });
-
-  const partes = Object.fromEntries(
-    formatter
-      .formatToParts(data)
-      .filter((p) => p.type !== "literal")
-      .map((p) => [p.type, p.value])
-  );
-
-  return {
-    ano: Number(partes.year),
-    mes: Number(partes.month),
-    dia: Number(partes.day),
-    hora: Number(partes.hour),
-    minuto: Number(partes.minute),
-    segundo: Number(partes.second),
-    dataIsoBrasilia: `${partes.year}-${partes.month}-${partes.day}`,
-    segundosDesdeMeiaNoite:
-      Number(partes.hour) * 3600 +
-      Number(partes.minute) * 60 +
-      Number(partes.segundo),
-  };
-}
-
-function avaliarJanelaBrasilia(dataAberturaIso, agora = new Date()) {
-  const agoraBr = obterPartesBrasilia(agora);
-
-  // Data de referência do dia da votação (ex.: "2026-12-10") em Brasília
-  let diaEleicaoIso = "2026-12-10";
-  if (dataAberturaIso) {
-    const parsed = new Date(dataAberturaIso);
-    if (!Number.isNaN(parsed.getTime())) {
-      diaEleicaoIso = obterPartesBrasilia(parsed).dataIsoBrasilia;
-    } else if (/^\d{4}-\d{2}-\d{2}/.test(dataAberturaIso)) {
-      diaEleicaoIso = dataAberturaIso.slice(0, 10);
-    }
-  }
-
-  // 17:00:00 no horário de Brasília = 61200 segundos desde 00:00:00
-  const LIMITE_17H_SEGUNDOS = 17 * 3600;
-
-  // Monta timestamp exato das 17h00 BRT (-03:00) para contagem regressiva
-  const encerramento17hMs = new Date(
-    `${diaEleicaoIso}T17:00:00-03:00`
-  ).getTime();
-  const aberturaConfigurada = new Date(dataAberturaIso || "").getTime();
-  const aberturaMs = Number.isFinite(aberturaConfigurada)
-    ? aberturaConfigurada
-    : new Date(`${diaEleicaoIso}T07:00:00-03:00`).getTime();
-
-  const antesDoDia = agoraBr.dataIsoBrasilia < diaEleicaoIso;
-  const depoisDoDia = agoraBr.dataIsoBrasilia > diaEleicaoIso;
-  const apos17hNoDia =
-    agoraBr.dataIsoBrasilia === diaEleicaoIso &&
-    agoraBr.segundosDesdeMeiaNoite >= LIMITE_17H_SEGUNDOS;
-
-  const encerradaPorHorario = depoisDoDia || apos17hNoDia;
-  const antesDeAbrir = antesDoDia || agora.getTime() < aberturaMs;
-
-  const alvoContagem = antesDeAbrir ? aberturaMs : encerramento17hMs;
-  const diferenca = Math.max(0, alvoContagem - agora.getTime());
-
-  return {
-    encerradaPorHorario,
-    antesDeAbrir,
-    diaEleicaoIso,
-    contagem: {
-      dias: Math.floor(diferenca / (1000 * 60 * 60 * 24)),
-      horas: Math.floor((diferenca / (1000 * 60 * 60)) % 24),
-      minutos: Math.floor((diferenca / (1000 * 60)) % 60),
-      segundos: Math.floor((diferenca / 1000) % 60),
-      expirado: diferenca <= 0,
-    },
-  };
-}
-
 export default function VotacaoCIPAA() {
   const [matricula, setMatricula] = useState("");
   const [eleitorValidado, setEleitorValidado] = useState(null);
   const [identidadeConfirmada, setIdentidadeConfirmada] = useState(false);
 
-  const [candidatos, setCandidatos] = useState([]);
+  const [candidatos, setCandidatos] = useState(null);
+  const [erroCandidatos, setErroCandidatos] = useState(false);
+  const [tentativaCandidatos, setTentativaCandidatos] = useState(0);
   const [candidatoSelecionado, setCandidatoSelecionado] = useState(null);
   const [mostrarModalConfirmacao, setMostrarModalConfirmacao] = useState(false);
   const [loading, setLoading] = useState(false);
@@ -160,9 +76,9 @@ export default function VotacaoCIPAA() {
   const [liberadaNoPainel, setLiberadaNoPainel] = useState(false);
 
   // Data oficial conforme Edital (10/12/2026 às 07h00, encerrando às 17h00 Brasília)
-  const [dataAbertura, setDataAbertura] = useState("2026-12-10T07:00:00-03:00");
+  const [dataAbertura, setDataAbertura] = useState(ABERTURA_CIPAA);
   const [janelaBrasilia, setJanelaBrasilia] = useState(() =>
-    avaliarJanelaBrasilia("2026-12-10T07:00:00-03:00")
+    avaliarJanelaBrasilia(ABERTURA_CIPAA)
   );
 
   // Atualiza relógio/regra de 17h de Brasília a cada segundo
@@ -189,10 +105,8 @@ export default function VotacaoCIPAA() {
     return () => clearInterval(timer);
   }, [dataAbertura, liberadaNoPainel, statusEleicao]);
 
-  // Consulta o status da eleição no Supabase (pausa enquanto há eleitor na cabine)
+  // Continua consultando a liberação enquanto a cabine está em uso.
   useEffect(() => {
-    if (identidadeConfirmada || votacaoConcluida) return;
-
     let ativo = true;
 
     async function verificarStatusEleicao() {
@@ -205,8 +119,9 @@ export default function VotacaoCIPAA() {
 
         if (!ativo) return;
         if (error) throw error;
+        if (!configData?.data_inicio) throw new Error("Horário eleitoral indisponível");
 
-        const dataInicioRef = configData?.data_inicio || "2026-12-10T07:00:00-03:00";
+        const dataInicioRef = configData.data_inicio;
         setDataAbertura(dataInicioRef);
 
         const estaLiberada = Boolean(configData?.eleicao_liberada);
@@ -241,18 +156,20 @@ export default function VotacaoCIPAA() {
       ativo = false;
       clearInterval(interval);
     };
-  }, [identidadeConfirmada, votacaoConcluida, dataAbertura]);
+  }, [dataAbertura]);
 
   // Carregar candidatos
   useEffect(() => {
     let ativo = true;
 
     async function carregarCandidatos() {
-      const { data, error } = await supabase
-        .rpc("listar_candidaturas_cipaa");
-
-      if (ativo && !error && data) {
-        setCandidatos(data);
+      try {
+        const { data, error } = await supabase.rpc("listar_candidaturas_cipaa");
+        if (error) throw error;
+        if (ativo) setCandidatos(data ?? []);
+      } catch (err) {
+        console.error("Erro ao carregar candidaturas:", err);
+        if (ativo) setErroCandidatos(true);
       }
     }
 
@@ -260,7 +177,7 @@ export default function VotacaoCIPAA() {
     return () => {
       ativo = false;
     };
-  }, []);
+  }, [tentativaCandidatos]);
 
   const resetarCabineCompleta = () => {
     setVotacaoConcluida(false);
@@ -348,7 +265,7 @@ export default function VotacaoCIPAA() {
   };
 
   const handleConfirmarVotoFinal = async () => {
-    if (!eleitorValidado || candidatoSelecionado === null) return;
+    if (statusEleicao !== "aberta" || loading || !eleitorValidado || candidatoSelecionado === null) return;
 
     if (avaliarJanelaBrasilia(dataAbertura, new Date()).encerradaPorHorario) {
       setMostrarModalConfirmacao(false);
@@ -402,7 +319,7 @@ export default function VotacaoCIPAA() {
     );
   }
 
-  if (statusEleicao === "encerrada_17h") {
+  if (statusEleicao === "encerrada_17h" && !votacaoConcluida) {
     return (
       <div className="min-h-[80vh] pt-28 pb-12 px-4 max-w-4xl mx-auto space-y-8">
         <div className="bg-white p-8 sm:p-10 rounded-[2.5rem] shadow-sm border border-gray-100 text-center space-y-5">
@@ -426,7 +343,7 @@ export default function VotacaoCIPAA() {
           </div>
         </div>
 
-        {candidatos.length > 0 && (
+        {candidatos?.length > 0 && (
           <div className="bg-white p-8 sm:p-10 rounded-[2.5rem] shadow-sm border border-gray-100 space-y-6">
             <div className="text-center space-y-1.5">
               <div className="inline-flex items-center gap-2 text-xs font-bold uppercase tracking-widest text-[#c5a059]">
@@ -464,12 +381,6 @@ export default function VotacaoCIPAA() {
                       {funcaoCandidato && (
                         <p className="text-xs text-gray-600">{funcaoCandidato}</p>
                       )}
-                      <p className="text-xs text-gray-500">
-                        Matrícula:{" "}
-                        <span className="font-medium text-gray-700">
-                          {cand.matricula}
-                        </span>
-                      </p>
                     </div>
                   </div>
                 );
@@ -481,7 +392,7 @@ export default function VotacaoCIPAA() {
     );
   }
 
-  if (statusEleicao === "bloqueada_manual") {
+  if (statusEleicao === "bloqueada_manual" && !votacaoConcluida) {
     const { contagem, antesDeAbrir } = janelaBrasilia;
 
     return (
@@ -557,7 +468,7 @@ export default function VotacaoCIPAA() {
           )}
         </div>
 
-        {candidatos.length > 0 && (
+        {candidatos?.length > 0 && (
           <div className="bg-white p-8 sm:p-10 rounded-[2.5rem] shadow-sm border border-gray-100 space-y-6">
             <div className="text-center space-y-1.5">
               <div className="inline-flex items-center gap-2 text-xs font-bold uppercase tracking-widest text-[#c5a059]">
@@ -601,12 +512,6 @@ export default function VotacaoCIPAA() {
                         <p className="text-xs text-gray-600">{funcaoCandidato}</p>
                       )}
 
-                      <p className="text-xs text-gray-500">
-                        Matrícula:{" "}
-                        <span className="font-medium text-gray-700">
-                          {cand.matricula}
-                        </span>
-                      </p>
                     </div>
                   </div>
                 );
@@ -651,9 +556,32 @@ export default function VotacaoCIPAA() {
     );
   }
 
+  if (!candidatos?.length) {
+    return (
+      <div className="min-h-[70vh] pt-28 pb-12 px-4 max-w-xl mx-auto text-center space-y-4">
+        <h1 className="text-2xl font-bold text-[#005a8d]">Votação Eletrônica</h1>
+        <p role="status">
+          {erroCandidatos ? "Não foi possível carregar as candidaturas."
+            : candidatos ? "A lista de candidaturas está vazia. Avise a comissão eleitoral."
+            : "Carregando candidaturas…"}
+        </p>
+        {(erroCandidatos || candidatos) && (
+          <button type="button" className="text-[#005a8d] font-semibold underline"
+            onClick={() => {
+              setErroCandidatos(false);
+              setCandidatos(null);
+              setTentativaCandidatos((atual) => atual + 1);
+            }}>
+            Atualizar lista de candidaturas
+          </button>
+        )}
+      </div>
+    );
+  }
+
   const infoCandidato =
     candidatoSelecionado === "BRANCO"
-      ? { nome: "Voto em Branco", matricula: "N/A" }
+      ? { nome: "Voto em Branco" }
       : candidatos.find((c) => c.id === candidatoSelecionado);
 
   return (
@@ -870,9 +798,6 @@ export default function VotacaoCIPAA() {
                       {funcaoCandidato && (
                         <p className="text-xs text-gray-600">{funcaoCandidato}</p>
                       )}
-                      <p className="text-xs text-gray-500">
-                        Matrícula: {cand.matricula}
-                      </p>
                     </div>
                   </button>
                 );
@@ -927,11 +852,6 @@ export default function VotacaoCIPAA() {
               {obterFuncaoCandidato(infoCandidato) && (
                 <p className="text-xs text-gray-600">
                   {obterFuncaoCandidato(infoCandidato)}
-                </p>
-              )}
-              {infoCandidato?.matricula !== "N/A" && (
-                <p className="text-xs text-gray-500">
-                  Matrícula: {infoCandidato?.matricula}
                 </p>
               )}
             </div>
