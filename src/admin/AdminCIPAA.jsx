@@ -28,6 +28,7 @@ export default function AdminCIPAA({ onLogout }) {
   const [votos, setVotos] = useState([]);
   const [apuracaoDisponivel, setApuracaoDisponivel] = useState(false);
   const [eleitores, setEleitores] = useState([]);
+  const [resumo, setResumo] = useState(null);
   const [loading, setLoading] = useState(true);
   const [dadosDisponiveis, setDadosDisponiveis] = useState(false);
   const sincronizando = useRef(false);
@@ -63,22 +64,27 @@ export default function AdminCIPAA({ onLogout }) {
         { data: votoData, error: erroApuracao },
         { data: eleitorData, error: erroEleitores },
         { data: configData, error: erroConfig },
+        { data: resumoData, error: erroResumo },
       ] = await Promise.all([
         supabase.from("cipaa_candidatos").select("*"),
         supabase.rpc("apuracao_cipaa"),
         supabase.from("cipaa_eleitores_aptos").select("*").order("nome"),
         supabase.from("cipaa_config").select("*").eq("id", 1).maybeSingle(),
+        supabase.rpc("resumo_cipaa").single(),
       ]);
 
-      const erroConsulta = erroCandidatos || erroEleitores || erroConfig;
+      const erroConsulta = erroCandidatos || erroEleitores || erroConfig || erroResumo;
       if (erroConsulta) throw erroConsulta;
       if (!configData?.data_inicio) throw new Error("Horário eleitoral indisponível");
 
+      if (!resumoData) throw new Error("Resumo eleitoral indisponível");
+
       setDadosDisponiveis(true);
+      setResumo(resumoData);
       setCandidatos(candData || []);
       setVotos(votoData || []);
-      setApuracaoDisponivel(!erroApuracao && Array.isArray(votoData));
-      setEleitores(eleitorData || []);
+      setApuracaoDisponivel(resumoData.apuracao_disponivel && !erroApuracao && Array.isArray(votoData));
+      setEleitores(resumoData.lista_disponivel ? eleitorData || [] : []);
 
       if (configData) {
         setEleicaoLiberada(Boolean(configData.eleicao_liberada));
@@ -88,6 +94,7 @@ export default function AdminCIPAA({ onLogout }) {
       }
     } catch (err) {
       setDadosDisponiveis(false);
+      setEleitores([]);
       setApuracaoDisponivel(false);
       console.error("Erro ao sincronizar dados do painel:", err);
     } finally {
@@ -266,11 +273,13 @@ export default function AdminCIPAA({ onLogout }) {
   );
 
   const totalGeralVotos = votos.reduce((total, item) => total + Number(item.total), 0);
-  const totalEleitoresAptos = eleitores.length;
+  const totalEleitoresAptos = Number(resumo?.aptos ?? 0);
+  const totalPresentes = Number(resumo?.presentes ?? 0);
+  const listaDisponivel = dadosDisponiveis && Boolean(resumo?.lista_disponivel);
 
   const percentualParticipacao =
     totalEleitoresAptos > 0
-      ? (eleitoresVotantes.length / totalEleitoresAptos) * 100
+      ? (totalPresentes / totalEleitoresAptos) * 100
       : 0;
 
   const metaQuorumPercentual =
@@ -315,6 +324,7 @@ export default function AdminCIPAA({ onLogout }) {
   };
 
   const exportarPDFListaPresenca = () => {
+    if (!listaDisponivel) return;
     const doc = new jsPDF();
     doc.setFontSize(14);
     doc.setTextColor(0, 40, 69);
@@ -325,7 +335,7 @@ export default function AdminCIPAA({ onLogout }) {
     );
     doc.setFontSize(10);
     doc.text(
-      `Total de Colaboradores Participantes: ${eleitoresVotantes.length} de ${totalEleitoresAptos}`,
+      `Total de Colaboradores Participantes: ${totalPresentes} de ${totalEleitoresAptos}`,
       14,
       22
     );
@@ -360,7 +370,7 @@ export default function AdminCIPAA({ onLogout }) {
   };
 
   const exportarPDFResultados = () => {
-    if (!encerradaPorHorario17h || !apuracaoDisponivel) return;
+    if (!resumo?.encerrada || !apuracaoDisponivel) return;
     const doc = new jsPDF();
     doc.setFontSize(14);
     doc.setTextColor(0, 40, 69);
@@ -463,7 +473,7 @@ export default function AdminCIPAA({ onLogout }) {
           <button
             type="button"
             onClick={exportarPDFListaPresenca}
-            disabled={!dadosDisponiveis}
+            disabled={!listaDisponivel}
             className="bg-emerald-700 hover:bg-emerald-800 text-white px-4 py-3 rounded-2xl font-bold text-sm shadow-sm flex items-center gap-2 cursor-pointer transition-all"
           >
             <FileCheck className="w-4 h-4" /> Baixar Lista de Presença (PDF)
@@ -471,7 +481,7 @@ export default function AdminCIPAA({ onLogout }) {
           <button
             type="button"
             onClick={exportarPDFResultados}
-            disabled={!dadosDisponiveis || !encerradaPorHorario17h || !apuracaoDisponivel}
+            disabled={!dadosDisponiveis || !resumo?.encerrada || !apuracaoDisponivel}
             className="bg-[#005a8d] hover:bg-[#004068] text-white px-4 py-3 rounded-2xl font-bold text-sm shadow-sm flex items-center gap-2 cursor-pointer transition-all"
           >
             <Download className="w-4 h-4" /> Baixar Resultado Final (PDF)
@@ -673,7 +683,7 @@ export default function AdminCIPAA({ onLogout }) {
           <div>
             <p className="text-xs text-gray-500 font-medium">Total de Votos</p>
             <h3 className="text-2xl font-bold text-[#005a8d]">
-              {eleitoresVotantes.length}
+              {totalPresentes}
             </h3>
           </div>
         </div>
@@ -701,7 +711,7 @@ export default function AdminCIPAA({ onLogout }) {
               Votos em Branco
             </p>
             <h3 className="text-2xl font-bold text-gray-700">
-              {encerradaPorHorario17h && apuracaoDisponivel ? totalVotosBrancos : "—"}
+              {apuracaoDisponivel ? totalVotosBrancos : "—"}
             </h3>
           </div>
         </div>
@@ -713,19 +723,19 @@ export default function AdminCIPAA({ onLogout }) {
           <div>
             <p className="text-xs text-gray-500 font-medium">Votantes / Aptos</p>
             <h3 className="text-2xl font-bold text-emerald-900">
-              {eleitoresVotantes.length} / {totalEleitoresAptos}
+              {totalPresentes} / {totalEleitoresAptos}
             </h3>
           </div>
         </div>
       </div>
 
-      {/* Acompanhamento em Tempo Real dos Eleitores Votantes */}
-      <div className="bg-white rounded-3xl border border-gray-100 shadow-sm p-6 space-y-4">
+      {/* Lista nominal de presença */}
+      {listaDisponivel ? <div className="bg-white rounded-3xl border border-gray-100 shadow-sm p-6 space-y-4">
         <div className="flex flex-wrap justify-between items-center gap-4 border-b border-gray-100 pb-4">
           <div>
             <span className="text-[10px] font-bold uppercase tracking-wider text-emerald-600 bg-emerald-50 px-2.5 py-1 rounded-full inline-flex items-center gap-1">
               <span className="w-2 h-2 rounded-full bg-emerald-500 animate-pulse" />{" "}
-              Atualização em Tempo Real
+              Lista nominal de presença
             </span>
             <h3 className="font-serif font-bold text-lg text-[#005a8d] mt-1">
               Acompanhamento dos Colaboradores que já Votaram
@@ -816,14 +826,23 @@ export default function AdminCIPAA({ onLogout }) {
             </tbody>
           </table>
         </div>
-      </div>
+      </div> : null}
 
-      {/* Apuração final */}
+      {!listaDisponivel && dadosDisponiveis && (
+        <p className="rounded-2xl bg-blue-50 p-4 text-sm text-[#005a8d]">
+          A lista nominal e os horários individuais ficam disponíveis após o encerramento oficial.
+        </p>
+      )}
+
+      {/* Apuração */}
       <div className="bg-white rounded-3xl border border-gray-100 shadow-sm p-6 space-y-4">
         <h3 className="font-serif font-bold text-lg text-[#005a8d]">
-          Apuração final
+          {resumo?.encerrada ? "Apuração final" : "Apuração parcial em tempo real"}
         </h3>
-        {encerradaPorHorario17h && apuracaoDisponivel ? <div className="overflow-x-auto">
+        {apuracaoDisponivel && !resumo?.encerrada && (
+          <p className="text-sm text-gray-600">Contagem parcial, atualizada a cada três segundos.</p>
+        )}
+        {apuracaoDisponivel ? <div className="overflow-x-auto">
           <table className="w-full text-left border-collapse">
             <thead>
               <tr className="bg-gray-50 border-b text-[11px] font-bold text-gray-500 uppercase">
@@ -880,7 +899,7 @@ export default function AdminCIPAA({ onLogout }) {
               </tr>
             </tbody>
           </table>
-        </div> : <p className="text-sm text-gray-600">A apuração fica disponível após o encerramento oficial da votação.</p>}
+        </div> : <p className="text-sm text-gray-600">A apuração ainda não está disponível.</p>}
       </div>
 
       {/* Cadastrar Novo Candidato */}
