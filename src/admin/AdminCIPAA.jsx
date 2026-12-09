@@ -323,13 +323,18 @@ export default function AdminCIPAA({ onLogout }) {
     });
   };
 
+  const podeExportarApuracao = dadosDisponiveis && (
+    apuracaoDisponivel || (avaliarJanelaBrasilia(dataInicioEleicao).antesDeAbrir && totalPresentes === 0)
+  );
+
   const exportarPDFListaPresenca = () => {
-    if (!listaDisponivel) return;
+    if (!dadosDisponiveis) return;
+    const titulo = listaDisponivel ? "Lista de Presença / Votantes" : "Resumo de Participação";
     const doc = new jsPDF();
     doc.setFontSize(14);
     doc.setTextColor(0, 40, 69);
     doc.text(
-      "Lista de Presença / Votantes - Eleição CIPAA 2026/2027",
+      `${titulo} - Eleição CIPAA 2026/2027`,
       14,
       15
     );
@@ -339,6 +344,14 @@ export default function AdminCIPAA({ onLogout }) {
       14,
       22
     );
+
+    doc.text(`Emitido em ${formatarDataHora(new Date().toISOString())} (Brasília)`, 14, 28);
+    if (!listaDisponivel) {
+      doc.text(`Participação: ${percentualParticipacao.toFixed(2)}%`, 14, 34);
+      doc.text("A lista nominal estará disponível após o encerramento oficial.", 14, 40);
+      doc.save(`Resumo_Participacao_CIPAA_${obterDataBrasilia()}.pdf`);
+      return;
+    }
 
     const tableColumn = [
       "Nº",
@@ -358,7 +371,7 @@ export default function AdminCIPAA({ onLogout }) {
     doc.autoTable({
       head: [tableColumn],
       body: tableRows,
-      startY: 28,
+      startY: 34,
       headStyles: { fillColor: [16, 185, 129] },
     });
 
@@ -370,12 +383,14 @@ export default function AdminCIPAA({ onLogout }) {
   };
 
   const exportarPDFResultados = () => {
-    if (!resumo?.encerrada || !apuracaoDisponivel) return;
+    if (!podeExportarApuracao) return;
+    const final = resumo.encerrada;
+    const tipo = final ? "Final" : apuracaoDisponivel ? "Parcial" : "Inicial";
     const doc = new jsPDF();
     doc.setFontSize(14);
     doc.setTextColor(0, 40, 69);
     doc.text(
-      "Relatório Consolidado de Apuração - CIPAA 2026/2027",
+      `Apuração ${tipo} - CIPAA 2026/2027`,
       14,
       15
     );
@@ -390,6 +405,7 @@ export default function AdminCIPAA({ onLogout }) {
       27
     );
 
+    doc.text(`Emitido em ${formatarDataHora(new Date().toISOString())} (Brasília)`, 14, 32);
     doc.setTextColor(
       quorumAtingido ? 16 : 185,
       quorumAtingido ? 185 : 28,
@@ -401,8 +417,8 @@ export default function AdminCIPAA({ onLogout }) {
         )}% >= Meta ${metaQuorumPercentual}%)`
       : `STATUS DO QUÓRUM (${diaVotacao}º Dia): NÃO ATINGIDO (${percentualParticipacao.toFixed(
           2
-        )}% < Meta ${metaQuorumPercentual}%). PRORROGAR VOTAÇÃO.`;
-    doc.text(textoQuorum, 14, 32);
+        )}% < Meta ${metaQuorumPercentual}%)`;
+    doc.text(final ? textoQuorum : "Contagem provisória. O quórum será aferido no encerramento.", 14, 38);
 
     doc.setTextColor(0, 40, 69);
     const tableColumn = [
@@ -429,12 +445,12 @@ export default function AdminCIPAA({ onLogout }) {
     doc.autoTable({
       head: [tableColumn],
       body: tableRows,
-      startY: 38,
+      startY: 44,
       headStyles: { fillColor: [0, 90, 141] },
     });
 
     doc.save(
-      `Apuracao_CIPAA_Dia_${diaVotacao}_${
+      `Apuracao_${tipo}_CIPAA_Dia_${diaVotacao}_${
         obterDataBrasilia()
       }.pdf`
     );
@@ -473,18 +489,18 @@ export default function AdminCIPAA({ onLogout }) {
           <button
             type="button"
             onClick={exportarPDFListaPresenca}
-            disabled={!listaDisponivel}
+            disabled={!dadosDisponiveis}
             className="bg-emerald-700 hover:bg-emerald-800 text-white px-4 py-3 rounded-2xl font-bold text-sm shadow-sm flex items-center gap-2 cursor-pointer transition-all"
           >
-            <FileCheck className="w-4 h-4" /> Baixar Lista de Presença (PDF)
+            <FileCheck className="w-4 h-4" /> {listaDisponivel ? "Baixar Lista de Presença (PDF)" : "Baixar Resumo de Participação (PDF)"}
           </button>
           <button
             type="button"
             onClick={exportarPDFResultados}
-            disabled={!dadosDisponiveis || !resumo?.encerrada || !apuracaoDisponivel}
+            disabled={!podeExportarApuracao}
             className="bg-[#005a8d] hover:bg-[#004068] text-white px-4 py-3 rounded-2xl font-bold text-sm shadow-sm flex items-center gap-2 cursor-pointer transition-all"
           >
-            <Download className="w-4 h-4" /> Baixar Resultado Final (PDF)
+            <Download className="w-4 h-4" /> {resumo?.encerrada ? "Baixar Resultado Final (PDF)" : "Baixar Apuração (PDF)"}
           </button>
           {onLogout && (
             <button
