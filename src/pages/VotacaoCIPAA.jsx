@@ -56,6 +56,33 @@ function obterInfoDispositivoUrna() {
   };
 }
 
+
+// Apuração oficial de 10/12/2026 conferida após o encerramento: 443 votos e 443 presenças.
+const RESULTADO_CIPAA_2026 = [
+  ["Rômulo José Galvão Maximo de Carvalho",88],
+  ["Elijany Mousinho Mota Barbosa",84],
+  ["Simone Rodrigues Barbosa Cândido",52],
+  ["Gessika Ravena Vieira de Araújo Modesto",37],
+  ["Lara Suzanny Soares Teixeira",33],
+  ["Mirelle Neri da Silva",33],
+  ["Erica Juliana Dos Santos",32],
+  ["Roniclecio da Silva Paz",24],
+  ["Flávio Pereira dos Anjos",20],
+  ["Jefferson Ribeiro Ferreira",16],
+  ["Aline Daniel da Silva",8],
+  ["Pedro Victor da Silva",4],
+  ["Auricelia Nunes Rodrigues",3],
+  ["Carla Mirelle Alves Mendes",2],
+  ["Elisângela França de Souza Santos",2],
+  ["Votos em branco",5],
+];
+const TOTAL_VOTOS_CIPAA_2026 = RESULTADO_CIPAA_2026.reduce((total, [, votos]) => total + votos, 0);
+const percentualResultado = new Intl.NumberFormat("pt-BR", {
+  style: "percent",
+  minimumFractionDigits: 2,
+  maximumFractionDigits: 2,
+});
+
 const horarioAtual = () => new Date();
 
 export default function VotacaoCIPAA({
@@ -349,7 +376,37 @@ export default function VotacaoCIPAA({
           </div>
         </div>
 
-        {candidatos?.length > 0 && (
+        {api === supabase ? (
+          <section className="rounded-3xl border border-gray-100 bg-white p-5 shadow-sm sm:p-8" aria-labelledby="resultado-cipaa">
+            <h3 id="resultado-cipaa" className="text-2xl font-serif font-bold text-[#005a8d]">
+              Resultado final da votação
+            </h3>
+            <p className="mt-2 text-gray-700">
+              <strong>{TOTAL_VOTOS_CIPAA_2026} votos computados</strong>, incluindo os votos em branco.
+            </p>
+            <table className="mt-5 w-full text-sm">
+              <thead className="bg-[#005a8d] text-white">
+                <tr>
+                  <th scope="col" className="p-3 text-left">Candidato / opção</th>
+                  <th scope="col" className="p-3 text-right">Votos</th>
+                  <th scope="col" className="p-3 text-right">% do total</th>
+                </tr>
+              </thead>
+              <tbody>
+                {RESULTADO_CIPAA_2026.map(([nome, votos]) => (
+                  <tr key={nome} className="border-b border-gray-100 even:bg-gray-50">
+                    <th scope="row" className="p-3 text-left font-medium text-gray-900">{nome}</th>
+                    <td className="p-3 text-right tabular-nums">{votos}</td>
+                    <td className="p-3 text-right tabular-nums">
+                      {percentualResultado.format(votos / TOTAL_VOTOS_CIPAA_2026)}
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </section>
+        ) : (
+          candidatos?.length > 0 && (
           <div className="bg-white p-8 sm:p-10 rounded-[2.5rem] shadow-sm border border-gray-100 space-y-6">
             <div className="text-center space-y-1.5">
               <div className="inline-flex items-center gap-2 text-xs font-bold uppercase tracking-widest text-[#c5a059]">
@@ -393,6 +450,7 @@ export default function VotacaoCIPAA({
               })}
             </div>
           </div>
+          )
         )}
       </div>
     );
