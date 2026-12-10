@@ -444,12 +444,19 @@ export default function AdminCIPAA({ onLogout }) {
     const percentualDosVotos = (quantidade) =>
       formatarPercentual.format(totalGeralVotos > 0 ? quantidade / totalGeralVotos : 0);
 
+    const situacaoCandidato = (indice) => {
+      if (indice < 6) return "Eleito";
+      if (indice < 12) return "Suplente";
+      return "-";
+    };
+
     const tableColumn = [
       "Classificação",
       "Candidato / Opção",
       "Matrícula",
       "Total de Votos",
       "% do total",
+      ...(final ? ["Situação"] : []),
     ];
 
     const tableRows = resultadosCandidatos.map((res, index) => [
@@ -458,6 +465,7 @@ export default function AdminCIPAA({ onLogout }) {
       res.matricula,
       `${res.totalVotos} voto(s)`,
       percentualDosVotos(res.totalVotos),
+      ...(final ? [situacaoCandidato(index)] : []),
     ]);
 
     tableRows.push([
@@ -466,6 +474,7 @@ export default function AdminCIPAA({ onLogout }) {
       "N/A",
       `${totalVotosBrancos} voto(s)`,
       percentualDosVotos(totalVotosBrancos),
+      ...(final ? ["-"] : []),
     ]);
 
     doc.autoTable({
