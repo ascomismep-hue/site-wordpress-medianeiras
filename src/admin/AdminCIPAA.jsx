@@ -445,9 +445,18 @@ export default function AdminCIPAA({ onLogout }) {
       formatarPercentual.format(totalGeralVotos > 0 ? quantidade / totalGeralVotos : 0);
 
     const situacaoCandidato = (indice) => {
-      if (indice < 6) return "Eleito";
-      if (indice < 12) return "Suplente";
-      return "-";
+      if (indice >= 12) return "-";
+      const eleito = indice < 6;
+
+      return {
+        content: eleito ? "Eleito" : "Suplente",
+        styles: {
+          fillColor: eleito ? [220, 252, 231] : [224, 242, 254],
+          textColor: eleito ? [20, 83, 45] : [12, 74, 110],
+          fontStyle: "bold",
+          halign: "center",
+        },
+      };
     };
 
     const tableColumn = [
