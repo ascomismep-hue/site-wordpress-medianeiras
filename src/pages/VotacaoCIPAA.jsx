@@ -121,9 +121,18 @@ export default function VotacaoCIPAA(props) {
             </tr>
           </thead>
           <tbody>
-            {RESULTADO_CIPAA_2026.map(([nome, votos]) => (
+            {RESULTADO_CIPAA_2026.map(([nome, votos], indice) => (
               <tr key={nome} className="border-b border-gray-100 even:bg-gray-50">
-                <th scope="row" className="p-3 text-left font-medium text-gray-900">{nome}</th>
+                <th scope="row" className="p-3 text-left font-medium text-gray-900">
+                  {nome}
+                  {indice < 12 && (
+                    <span className={`mt-1 block w-fit rounded-md px-2 py-0.5 text-xs font-semibold ${
+                      indice < 6 ? "bg-green-100 text-green-900" : "bg-sky-100 text-sky-900"
+                    }`}>
+                      {indice < 6 ? "Eleito" : "Suplente"}
+                    </span>
+                  )}
+                </th>
                 <td className="p-3 text-right tabular-nums">{votos}</td>
                 <td className="p-3 text-right tabular-nums">
                   {percentualResultado.format(votos / TOTAL_VOTOS_CIPAA_2026)}
