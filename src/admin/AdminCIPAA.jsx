@@ -32,6 +32,8 @@ export default function AdminCIPAA({ onLogout }) {
   const [loading, setLoading] = useState(true);
   const [dadosDisponiveis, setDadosDisponiveis] = useState(false);
   const sincronizando = useRef(false);
+  const fotosCandidatos = useRef(new Map());
+  const apuracaoFinalCarregada = useRef(false);
   const [uploading, setUploading] = useState(false);
   const [buscaVotante, setBuscaVotante] = useState("");
   const [localEmissao, setLocalEmissao] = useState("");
@@ -68,9 +70,9 @@ export default function AdminCIPAA({ onLogout }) {
         { data: configData, error: erroConfig },
         { data: resumoData, error: erroResumo },
       ] = await Promise.all([
-        supabase.from("cipaa_candidatos").select("*"),
+        supabase.from("cipaa_candidatos").select("id,nome,matricula,funcao"),
         supabase.rpc("apuracao_cipaa"),
-        supabase.from("cipaa_eleitores_aptos").select("*").order("nome"),
+        supabase.from("cipaa_eleitores_aptos").select("nome,matricula,ja_votou,data_voto,dispositivo_voto,sessao_urna_id").order("nome"),
         supabase.from("cipaa_config").select("*").eq("id", 1).maybeSingle(),
         supabase.rpc("resumo_cipaa").single(),
       ]);
@@ -83,7 +85,11 @@ export default function AdminCIPAA({ onLogout }) {
 
       setDadosDisponiveis(true);
       setResumo(resumoData);
-      setCandidatos(candData || []);
+      const candidatosAtuais = candData || [];
+      setCandidatos(candidatosAtuais.map((candidato) => ({
+        ...candidato,
+        foto_url: fotosCandidatos.current.get(candidato.id),
+      })));
       setVotos(votoData || []);
       setApuracaoDisponivel(resumoData.apuracao_disponivel && !erroApuracao && Array.isArray(votoData));
       setEleitores(resumoData.lista_disponivel ? eleitorData || [] : []);
@@ -92,6 +98,28 @@ export default function AdminCIPAA({ onLogout }) {
         setEleicaoLiberada(Boolean(configData.eleicao_liberada));
         if (configData.data_inicio) {
           setDataInicioEleicao(configData.data_inicio);
+        }
+      }
+      apuracaoFinalCarregada.current = resumoData.encerrada && !erroApuracao && Array.isArray(votoData);
+
+      const idsSemFotoConsultada = candidatosAtuais
+        .filter(({ id }) => !fotosCandidatos.current.has(id))
+        .map(({ id }) => id);
+
+      if (idsSemFotoConsultada.length > 0) {
+        const { data: fotos, error: erroFotos } = await supabase
+          .from("cipaa_candidatos")
+          .select("id,foto_url")
+          .in("id", idsSemFotoConsultada);
+
+        if (!erroFotos) {
+          for (const { id, foto_url } of fotos || []) {
+            fotosCandidatos.current.set(id, foto_url);
+          }
+          setCandidatos((lista) => lista.map((candidato) => ({
+            ...candidato,
+            foto_url: fotosCandidatos.current.get(candidato.id),
+          })));
         }
       }
     } catch (err) {
@@ -130,8 +158,8 @@ export default function AdminCIPAA({ onLogout }) {
       .subscribe();
 
     const interval = setInterval(() => {
-      buscarDadosDoBanco();
-    }, 3000);
+      if (!apuracaoFinalCarregada.current && !document.hidden) buscarDadosDoBanco();
+    }, 15000);
 
     return () => {
       ativo = false;
