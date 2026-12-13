@@ -9,7 +9,117 @@ import {
 import LiturgiaDiariaCard from "../components/LiturgiaDiariaCard";
 import InstagramFeed from "../components/InstagramFeed";
 
+// Conteúdo público consultado em 13/12/2026 para contingência de indisponibilidade da API.
+const conteudoDeContingencia = {
+  "casas": [
+    {
+      "id": 1,
+      "endereco": "Pça. Pio XI, nº 265 – Centro (antiga Praça Presid. Kennedy) CEP: 56302-260",
+      "telefone": "(87) 3861- 6554",
+      "nome_casa": "COMUNIDADE - CENTRO SOCIAL PIO XI",
+      "cidade_estado": "Petrolina-PE",
+      "descricao_breve": "Fundado em 21 de março de 1950 por Dom Avelar Brandão Vilela, seu objetivo original foi focar na profissionalização de jovens e na assistência social a crianças e adolescentes carentes. É a Casa Mãe do Instituto, onde tudo começou."
+    },
+    {
+      "id": 3,
+      "endereco": "Rua Vereador José Barreto de Alencar, 450, Centro, Araripina – PE  CEP: 56280-000",
+      "telefone": "(87) 3873-1192",
+      "nome_casa": "COMUNIDADE SANTA MARIA",
+      "cidade_estado": "Araripina-PE",
+      "descricao_breve": "Hospital e Maternidade Santa Maria\nFundado: 27/01/1967"
+    },
+    {
+      "id": 2,
+      "endereco": "Rua Edgar Chastinet, Nº. 01 – Bairro Santa Mônica CEP: 40.342-100 ",
+      "telefone": "(71) 3386-3216",
+      "nome_casa": "COMUNIDADE DOM CAMPELO",
+      "cidade_estado": "Salvador-BA",
+      "descricao_breve": "Fundação: 06/01/1989"
+    },
+    {
+      "id": 4,
+      "endereco": "Rua Cel. Júlio Silva, 22, Centro, Poções – BA - CEP: 45260-000",
+      "telefone": "(77) 3431-1120",
+      "nome_casa": "COMUNIDADE INSTITUTO AUXILIUM",
+      "cidade_estado": "Poções-BA",
+      "descricao_breve": "Fundação: 10/12/1968"
+    },
+    {
+      "id": 5,
+      "endereco": "Av. Farroupilha, 565 - Bairro Patagônia, Vitória da Conquista-BA - CEP: 45 065-060",
+      "telefone": "",
+      "nome_casa": "COMUNIDADE MONTE TABOR",
+      "cidade_estado": "Vitória da Conquista-BA",
+      "descricao_breve": "Fundação: Vila Vicentina - 10/12/1971\nCasa Tabor: 24/12/1982\n"
+    },
+    {
+      "id": 6,
+      "endereco": "Rua Artur Sanches, 56, Bairro Mandacaru, Jequié-BA - CEP: 45210-064",
+      "telefone": "(73) 3525-1247",
+      "nome_casa": "COMUNIDADE SANTA INÊS",
+      "cidade_estado": "Jequié-BA",
+      "descricao_breve": "Fundação: 03/1973\n(Reaberta em 02.1989)"
+    },
+    {
+      "id": 7,
+      "endereco": "Rua Artur Lício, 221, Bairro do Pina, Recife - PE - CEP: 51011-150 ",
+      "telefone": "",
+      "nome_casa": "COMUNIDADE NOSSA SENHORA DA CONCEIÇÃO",
+      "cidade_estado": "Recife-PE",
+      "descricao_breve": "Fundação: 10/03/1970"
+    },
+    {
+      "id": 8,
+      "endereco": "Avenida Conselheiro Aguiar, 1156, Bairro do Pina, Recife-PE - CEP: 51011-030",
+      "telefone": "(81) 3465-2134",
+      "nome_casa": "COMUNIDADE DO MENINO JESUS",
+      "cidade_estado": "Recife-PE",
+      "descricao_breve": ""
+    },
+    {
+      "id": 9,
+      "endereco": "Rua Luciana Barbosa. nº 23, Bairro Jardim Cajazeiras, Salvador",
+      "telefone": "",
+      "nome_casa": "COMUNIDADE SÃO JOÃO BOSCO",
+      "cidade_estado": "Salvador-BA",
+      "descricao_breve": "Fundação : 01/04/1986.\nCasa de Formação do Noviciado."
+    }
+  ],
+  "eventos": [
+    {
+      "id": 25,
+      "tipo": "geral",
+      "local": "Buraquinho, Lauro de Freitas",
+      "titulo": "Encontro do SAMP e Servos(a) e Juventude Medianeira",
+      "horario": null,
+      "descricao": "Início com o Jantar dia 22/01 e termino 24/11 às 16:00",
+      "data_evento": "2027-01-22"
+    }
+  ],
+  "noticias": [
+    {
+      "id": 4,
+      "titulo": "Solenidade da Imaculada Conceição: entenda os fundamentos bíblicos, teológicos e históricos da celebração",
+      "subtitulo": "Nesta terça-feira, 8 de dezembro de 2026, a Igreja Católica celebra a Solenidade da Imaculada Conceição de Nossa Senhora. Mais do que uma tradição devocional profundamente enraizada na cultura brasileira, a data expressa um dos pilares da fé cristã: a ação gratuita de Deus na história da salvação e a preparação de Maria para a missão de ser a Mãe do Salvador.",
+      "data_publicacao": "2026-12-07"
+    },
+    {
+      "id": 3,
+      "titulo": "ISMEP E IASDOC FIRMAM PARCERIA PARA INVESTIR NA FORMAÇÃO PROFISSIONAL E NO FUTURO DE JOVENS",
+      "subtitulo": "Iniciativa contempla o programa Jovem Aprendiz e palestras com foco na área da saúde, responsabilidade social e desenvolvimento de novos talentos.",
+      "data_publicacao": "2026-11-05"
+    },
+    {
+      "id": 2,
+      "titulo": "FESTIVIDADES EM HONRA A NOSSA SENHORA MEDIANEIRA REUNE COMUNHÕES, NOVENAS E TRÍDUOS DE FÉ",
+      "subtitulo": "A comunidade católica se prepara para celebrar com intensa devoção a Festa de Nossa Senhora Medianeira. Com temas dedicados à oração, paz e à presença de Maria na vida da Igreja, diversas programações serão realizadas ao longo do mês de novembro.",
+      "data_publicacao": "2026-11-03"
+    }
+  ]
+};
+
 export default function Home() {
+  const [usandoContingencia, setUsandoContingencia] = useState(false);
   const [banners, setBanners] = useState([]);
   const [eventosHome, setEventosHome] = useState([]);
   const [casasMissao, setCasasMissao] = useState([]);
@@ -28,14 +138,16 @@ export default function Home() {
   useEffect(() => {
     async function fetchBanners() {
       try {
-        const { data } = await supabase
+        const { data, error } = await supabase
           .from("banners")
           .select("*")
           .eq("active", true)
           .order("order", { ascending: true });
+        if (error) throw error;
         if (data) setBanners(data);
       } catch (err) {
         console.error("Erro ao buscar banners:", err);
+        setUsandoContingencia(true);
       } finally {
         setLoadingBanners(false);
       }
@@ -44,15 +156,18 @@ export default function Home() {
     async function fetchEventosFuturos() {
       try {
         const hoje = new Date().toISOString().split('T')[0];
-        const { data } = await supabase
+        const { data, error } = await supabase
           .from("agenda_eventos")
           .select("*")
           .gte("data_evento", hoje)
           .order("data_evento", { ascending: true })
           .limit(6);
+        if (error) throw error;
         if (data) setEventosHome(data);
       } catch (err) {
         console.error("Erro ao buscar eventos:", err);
+        setUsandoContingencia(true);
+        setEventosHome(conteudoDeContingencia.eventos.filter((evento) => evento.data_evento >= new Date().toLocaleDateString("sv-SE", { timeZone: "America/Sao_Paulo" })));
       } finally {
         setLoadingEventos(false);
       }
@@ -60,13 +175,16 @@ export default function Home() {
 
     async function fetchCasasMissao() {
       try {
-        const { data } = await supabase
+        const { data, error } = await supabase
           .from("casas_missao")
           .select("*")
           .order("ordem", { ascending: true });
+        if (error) throw error;
         if (data) setCasasMissao(data);
       } catch (err) {
         console.error("Erro ao buscar casas:", err);
+        setUsandoContingencia(true);
+        setCasasMissao(conteudoDeContingencia.casas);
       } finally {
         setLoadingCasas(false);
       }
@@ -74,15 +192,18 @@ export default function Home() {
 
     async function fetchNoticiasHome() {
       try {
-        const { data } = await supabase
+        const { data, error } = await supabase
           .from("noticias")
           .select("*")
           .eq("active", true)
           .order("data_publicacao", { ascending: false })
           .limit(3);
+        if (error) throw error;
         if (data) setNoticiasHome(data);
       } catch (err) {
         console.error("Erro ao buscar notícias:", err);
+        setUsandoContingencia(true);
+        setNoticiasHome(conteudoDeContingencia.noticias);
       } finally {
         setLoadingNoticias(false);
       }
@@ -232,7 +353,10 @@ export default function Home() {
             </div>
           ) : (
             <div className="absolute inset-0 flex items-center justify-center text-white/70 text-xs sm:text-sm">
-              Nenhum banner ativo no momento.
+              <div className="px-6 text-center">
+                <img src={`${import.meta.env.BASE_URL}logo.png`} alt="" className="mx-auto mb-3 h-14 w-auto object-contain" />
+                <p className="font-serif text-xl font-bold text-white sm:text-3xl">Instituto Religioso das Irmãs Medianeiras da Paz</p>
+              </div>
             </div>
           )}
 
@@ -451,6 +575,12 @@ export default function Home() {
           )}
         </div>
       </section>
+
+      {usandoContingencia && (
+        <p role="status" className="mx-auto max-w-7xl px-6 text-sm text-gray-700">
+          Alguns serviços estão temporariamente indisponíveis. Parte do conteúdo exibido é de 13/12/2026.
+        </p>
+      )}
 
       {/* SEÇÃO: 3 ÚLTIMAS NOTÍCIAS EM DESTAQUE */}
       <section className="py-20 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 w-full">
