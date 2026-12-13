@@ -13,8 +13,6 @@ import Vocacional from "./pages/Vocacional";
 import Contato from "./pages/Contato";
 import Doacoes from "./pages/Doacoes";
 import Pastoral from "./pages/Pastoral";
-import VotacaoCIPAA from "./pages/VotacaoCIPAA";
-import SimulacaoCIPAA from "./pages/SimulacaoCIPAA";
 import DashboardHospital from "./pages/DashboardHospital"; // Importa a página pública dedicada ao Hospital
 import EncontroInstitucional2026 from "./pages/EncontroInstitucional2026";
 
@@ -63,9 +61,6 @@ export default function App() {
             <Route path="/noticias" element={<Noticias />} />
             <Route path="/noticias/:id" element={<Noticias />} />
 
-            {/* Rotas para a Eleição da CIPAA */}
-            <Route path="/votacao-cipaa" element={<VotacaoCIPAA />} />
-            <Route path="/simulacao-cipaa" element={<SimulacaoCIPAA />} />
 
             {/* Rotas dedicadas ao Hospital e Maternidade Santa Maria */}
             <Route path="/hospital" element={<DashboardHospital />} />
