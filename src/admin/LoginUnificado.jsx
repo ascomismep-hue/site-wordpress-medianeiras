@@ -3,7 +3,7 @@ import { Link, useParams } from "react-router-dom";
 import { supabase } from "@/api/supabaseClient";
 import {
   Shield, Lock, Calendar, Church, Heart, Loader2, Newspaper,
-  Sparkles, Building2, ShieldCheck, Stethoscope, Users
+  Sparkles, Building2, ShieldCheck, Stethoscope
 } from "lucide-react";
 import AdminDashboard from "./AdminDashboard";
 import AdminAgenda from "./AdminAgenda";
@@ -13,7 +13,6 @@ import AdminVocacional from "./AdminVocacional";
 import AdminDoacoes from "./AdminDoacoes";
 import AdminCIPAA from "./AdminCIPAA";
 import AdminHospital from "./AdminHospital"; // Importa o painel administrativo do Hospital
-import AdminEncontro2026 from "./AdminEncontro2026";
 
 const paineisDisponiveis = [
   { id: "institucional", rota: "institucional", nome: "Institucional", Icone: Church, Painel: AdminDashboard },
@@ -24,7 +23,6 @@ const paineisDisponiveis = [
   { id: "obras", rota: "obras", nome: "Obras e Missões", Icone: Building2, Painel: AdminObrasMissoes },
   { id: "cipaa", rota: "cipaa", nome: "Eleição CIPAA", Icone: ShieldCheck, Painel: AdminCIPAA },
   { id: "hospital", rota: "hospital", nome: "Hospital Santa Maria", Icone: Stethoscope, Painel: AdminHospital },
-  { id: "encontro2026", rota: "encontro-2026", nome: "Encontro 2026", Icone: Users, Painel: AdminEncontro2026 },
 ];
 
 export default function LoginUnificado() {
