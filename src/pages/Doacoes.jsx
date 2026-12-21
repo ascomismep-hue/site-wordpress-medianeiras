@@ -6,6 +6,7 @@ export default function Doacoes() {
   const [causas, setCausas] = useState([]);
   const [loading, setLoading] = useState(true);
   const [copiadoId, setCopiadoId] = useState(null);
+  const [erroCopia, setErroCopia] = useState(false);
 
   // Modal / Tela de Doação Selecionada
   const [causaSelecionada, setCausaSelecionada] = useState(null);
@@ -37,10 +38,15 @@ export default function Doacoes() {
     setLoading(false);
   }
 
-  function handleCopiarChave(texto, id) {
-    navigator.clipboard.writeText(texto);
-    setCopiadoId(id);
-    setTimeout(() => setCopiadoId(null), 3000);
+  async function handleCopiarChave(texto, id) {
+    setErroCopia(false);
+    try {
+      await navigator.clipboard.writeText(texto);
+      setCopiadoId(id);
+      setTimeout(() => setCopiadoId((atual) => atual === id ? null : atual), 3000);
+    } catch {
+      setErroCopia(true);
+    }
   }
 
   async function handleConfirmarCompromisso(e) {
@@ -103,7 +109,7 @@ export default function Doacoes() {
               <div key={causa.id} className="bg-white rounded-3xl shadow-sm border border-gray-100 overflow-hidden flex flex-col justify-between hover:shadow-md transition-all">
                 {causa.foto_url && (
                   <div className="h-52 overflow-hidden bg-gray-100 relative">
-                    <img src={causa.foto_url} alt={causa.titulo} className="w-full h-full object-cover" />
+                    <img loading="lazy" decoding="async" src={causa.foto_url} alt={causa.titulo} className="w-full h-full object-cover" />
                   </div>
                 )}
                 <div className="p-7 space-y-4 flex-1 flex flex-col justify-between">
@@ -117,15 +123,20 @@ export default function Doacoes() {
 
                   <div className="space-y-3 pt-4 border-t border-gray-100">
                     <div className="bg-gray-50 p-3.5 rounded-2xl border border-gray-200 text-xs space-y-1">
-                      <p className="text-gray-500 font-semibold">Chave PIX:</p>
+                      <p className="text-gray-500 font-semibold">Chave Pix</p>
+                      {causa.chave_pix?.replace(/\D/g, "") === "10739225000118" && (
+                        <p>Beneficiário · Instituto Social das Medianeiras da Paz (ISMEP)</p>
+                      )}
                       <div className="flex items-center justify-between gap-2">
-                        <span className="font-mono font-bold text-gray-800 truncate">{causa.chave_pix}</span>
+                        <span className="font-mono font-bold text-gray-800 break-all select-all">{causa.chave_pix}</span>
                         <button
+                          type="button"
+                          disabled={!causa.chave_pix}
                           onClick={() => handleCopiarChave(causa.chave_pix, causa.id)}
                           className="bg-white hover:bg-gray-200 text-gray-700 px-2.5 py-1.5 rounded-xl border flex items-center gap-1 font-bold shrink-0 transition-colors"
                         >
                           {copiadoId === causa.id ? <Check className="w-3.5 h-3.5 text-emerald-600" /> : <Copy className="w-3.5 h-3.5" />}
-                          {copiadoId === causa.id ? "Copiado!" : "Copiar"}
+                          {copiadoId === causa.id ? "Copiado!" : "Copiar chave Pix"}
                         </button>
                       </div>
                     </div>
@@ -146,6 +157,8 @@ export default function Doacoes() {
           </div>
         )}
       </div>
+
+      {erroCopia && <p role="status" className="mx-auto max-w-7xl px-4 py-4 text-sm">Selecione e copie manualmente a chave Pix exibida no cartão.</p>}
 
       {/* MODAL DE DOAÇÃO */}
       {causaSelecionada && (

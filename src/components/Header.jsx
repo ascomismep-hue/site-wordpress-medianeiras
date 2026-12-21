@@ -8,15 +8,15 @@ export default function Navbar() {
   return (
     <header className="sticky top-0 z-50 bg-white shadow-md border-b border-gray-100">
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-        <div className="flex justify-between items-center h-24">
+        <div className="flex justify-between items-center h-20 lg:h-24">
           
           {/* Logo Original */}
           <Link to="/" className="flex items-center gap-3">
-            <img src="/logo.png" alt="IRIMEP - Medianeiras da Paz" className="h-16 w-auto object-contain" />
+            <img src={`${import.meta.env.BASE_URL}logo.png`} alt="IRIMEP - Medianeiras da Paz" className="h-16 w-auto object-contain" />
           </Link>
 
           {/* Menu Desktop */}
-          <nav className="hidden md:flex items-center gap-8 font-medium text-gray-700">
+          <nav className="hidden lg:flex items-center gap-4 xl:gap-7 text-sm font-medium text-gray-700">
             <Link to="/" className="hover:text-[#005a8d] transition-colors">Início</Link>
             <Link to="/institucional" className="hover:text-[#005a8d] transition-colors">Institucional</Link>
             <Link to="/agenda" className="hover:text-[#005a8d] transition-colors">Agenda</Link>
@@ -29,8 +29,8 @@ export default function Navbar() {
           </nav>
 
           {/* Botão Mobile */}
-          <div className="md:hidden flex items-center">
-            <button onClick={() => setIsOpen(!isOpen)} className="text-gray-700 focus:outline-none">
+          <div className="lg:hidden flex items-center">
+            <button type="button" aria-label={isOpen ? "Fechar menu" : "Abrir menu"} aria-expanded={isOpen} aria-controls="menu-mobile" onClick={() => setIsOpen(!isOpen)} className="rounded-lg p-2 text-gray-700 focus-visible:ring-2 focus-visible:ring-[#005a8d]">
               {isOpen ? <X className="w-8 h-8" /> : <Menu className="w-8 h-8" />}
             </button>
           </div>
@@ -39,7 +39,7 @@ export default function Navbar() {
 
       {/* Menu Mobile Dropdown */}
       {isOpen && (
-        <div className="md:hidden bg-white border-b border-gray-200 px-4 pt-2 pb-6 space-y-3">
+        <nav id="menu-mobile" aria-label="Menu principal" className="max-h-[calc(100dvh-5rem)] overflow-y-auto lg:hidden bg-white border-b border-gray-200 px-4 pt-2 pb-6 space-y-3">
           <Link to="/" onClick={() => setIsOpen(false)} className="block py-2 text-gray-700 font-medium">Início</Link>
           <Link to="/institucional" onClick={() => setIsOpen(false)} className="block py-2 text-gray-700 font-medium">Quem Somos</Link>
           <Link to="/agenda" onClick={() => setIsOpen(false)} className="block py-2 text-gray-700 font-medium">Agenda</Link>
@@ -47,7 +47,7 @@ export default function Navbar() {
           <Link to="/pastoral" onClick={() => setIsOpen(false)} className="block py-2 text-gray-700 font-medium">Pastoral e Evangelização</Link>
           <Link to="/vocacional" onClick={() => setIsOpen(false)} className="block py-2 text-gray-700 font-medium">Vocacional</Link>
           <Link to="/contato" onClick={() => setIsOpen(false)} className="block text-center bg-[#005a8d] text-white py-3 rounded-xl font-medium">Contato</Link>
-        </div>
+        </nav>
       )}
     </header>
   );

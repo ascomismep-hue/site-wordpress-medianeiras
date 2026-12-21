@@ -8,7 +8,9 @@ export default function Agenda() {
 
   // Estados para Filtros e Busca
   const [busca, setBusca] = useState("");
-  const [mesSelecionado, setMesSelecionado] = useState(new Date().toISOString().slice(0, 7)); // Formato "YYYY-MM" (Mês atual)
+  const [mesSelecionado, setMesSelecionado] = useState("");
+  const [somenteProximos, setSomenteProximos] = useState(true);
+  const hoje = new Date().toLocaleDateString("sv-SE", { timeZone: "America/Sao_Paulo" });
 
   useEffect(() => {
     fetchEventos();
@@ -40,7 +42,8 @@ export default function Agenda() {
     
     const matchMes = mesSelecionado ? evento.data_evento.startsWith(mesSelecionado) : true;
 
-    return matchTexto && matchMes;
+    const emAndamentoOuFuturo = (evento.data_final || evento.data_evento) >= hoje;
+    return matchTexto && matchMes && (!somenteProximos || emAndamentoOuFuturo);
   });
 
   return (
@@ -53,6 +56,11 @@ export default function Agenda() {
           Acompanhe os próximos eventos da congregação e os compromissos oficiais.
         </p>
         <div className="w-24 h-1 bg-[#c5a059] mx-auto rounded mt-4"></div>
+      </div>
+
+      <div className="mb-4 flex flex-wrap gap-2">
+        <button type="button" aria-pressed={somenteProximos} onClick={() => { setSomenteProximos(true); setMesSelecionado(""); }} className={`rounded-full border px-4 py-2 text-sm font-bold ${somenteProximos ? "bg-[#005a8d] text-white" : "bg-white text-[#005a8d]"}`}>Próximos eventos</button>
+        <button type="button" aria-pressed={!somenteProximos} onClick={() => setSomenteProximos(false)} className={`rounded-full border px-4 py-2 text-sm font-bold ${!somenteProximos ? "bg-[#005a8d] text-white" : "bg-white text-[#005a8d]"}`}>Todos os eventos</button>
       </div>
 
       {/* Barra de Filtros e Pesquisa */}
@@ -80,7 +88,7 @@ export default function Agenda() {
           <input 
             type="month"
             value={mesSelecionado}
-            onChange={e => setMesSelecionado(e.target.value)}
+            onChange={e => { setMesSelecionado(e.target.value); setSomenteProximos(false); }}
             className="p-3 bg-gray-50 border border-gray-200 rounded-2xl text-sm font-medium text-gray-700 focus:outline-none focus:border-[#005a8d]"
           />
           {mesSelecionado && (

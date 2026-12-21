@@ -8,83 +8,10 @@ import {
 } from "lucide-react";
 import LiturgiaDiariaCard from "../components/LiturgiaDiariaCard";
 import InstagramFeed from "../components/InstagramFeed";
+import { casasPublicas } from "../data/obrasPublicas.js";
 
 // Conteúdo público consultado em 13/12/2026 para contingência de indisponibilidade da API.
 const conteudoDeContingencia = {
-  "casas": [
-    {
-      "id": 1,
-      "endereco": "Pça. Pio XI, nº 265 – Centro (antiga Praça Presid. Kennedy) CEP: 56302-260",
-      "telefone": "(87) 3861- 6554",
-      "nome_casa": "COMUNIDADE - CENTRO SOCIAL PIO XI",
-      "cidade_estado": "Petrolina-PE",
-      "descricao_breve": "Fundado em 21 de março de 1950 por Dom Avelar Brandão Vilela, seu objetivo original foi focar na profissionalização de jovens e na assistência social a crianças e adolescentes carentes. É a Casa Mãe do Instituto, onde tudo começou."
-    },
-    {
-      "id": 3,
-      "endereco": "Rua Vereador José Barreto de Alencar, 450, Centro, Araripina – PE  CEP: 56280-000",
-      "telefone": "(87) 3873-1192",
-      "nome_casa": "COMUNIDADE SANTA MARIA",
-      "cidade_estado": "Araripina-PE",
-      "descricao_breve": "Hospital e Maternidade Santa Maria\nFundado: 27/01/1967"
-    },
-    {
-      "id": 2,
-      "endereco": "Rua Edgar Chastinet, Nº. 01 – Bairro Santa Mônica CEP: 40.342-100 ",
-      "telefone": "(71) 3386-3216",
-      "nome_casa": "COMUNIDADE DOM CAMPELO",
-      "cidade_estado": "Salvador-BA",
-      "descricao_breve": "Fundação: 06/01/1989"
-    },
-    {
-      "id": 4,
-      "endereco": "Rua Cel. Júlio Silva, 22, Centro, Poções – BA - CEP: 45260-000",
-      "telefone": "(77) 3431-1120",
-      "nome_casa": "COMUNIDADE INSTITUTO AUXILIUM",
-      "cidade_estado": "Poções-BA",
-      "descricao_breve": "Fundação: 10/12/1968"
-    },
-    {
-      "id": 5,
-      "endereco": "Av. Farroupilha, 565 - Bairro Patagônia, Vitória da Conquista-BA - CEP: 45 065-060",
-      "telefone": "",
-      "nome_casa": "COMUNIDADE MONTE TABOR",
-      "cidade_estado": "Vitória da Conquista-BA",
-      "descricao_breve": "Fundação: Vila Vicentina - 10/12/1971\nCasa Tabor: 24/12/1982\n"
-    },
-    {
-      "id": 6,
-      "endereco": "Rua Artur Sanches, 56, Bairro Mandacaru, Jequié-BA - CEP: 45210-064",
-      "telefone": "(73) 3525-1247",
-      "nome_casa": "COMUNIDADE SANTA INÊS",
-      "cidade_estado": "Jequié-BA",
-      "descricao_breve": "Fundação: 03/1973\n(Reaberta em 02.1989)"
-    },
-    {
-      "id": 7,
-      "endereco": "Rua Artur Lício, 221, Bairro do Pina, Recife - PE - CEP: 51011-150 ",
-      "telefone": "",
-      "nome_casa": "COMUNIDADE NOSSA SENHORA DA CONCEIÇÃO",
-      "cidade_estado": "Recife-PE",
-      "descricao_breve": "Fundação: 10/03/1970"
-    },
-    {
-      "id": 8,
-      "endereco": "Avenida Conselheiro Aguiar, 1156, Bairro do Pina, Recife-PE - CEP: 51011-030",
-      "telefone": "(81) 3465-2134",
-      "nome_casa": "COMUNIDADE DO MENINO JESUS",
-      "cidade_estado": "Recife-PE",
-      "descricao_breve": ""
-    },
-    {
-      "id": 9,
-      "endereco": "Rua Luciana Barbosa. nº 23, Bairro Jardim Cajazeiras, Salvador",
-      "telefone": "",
-      "nome_casa": "COMUNIDADE SÃO JOÃO BOSCO",
-      "cidade_estado": "Salvador-BA",
-      "descricao_breve": "Fundação : 01/04/1986.\nCasa de Formação do Noviciado."
-    }
-  ],
   "eventos": [
     {
       "id": 25,
@@ -184,7 +111,7 @@ export default function Home() {
       } catch (err) {
         console.error("Erro ao buscar casas:", err);
         setUsandoContingencia(true);
-        setCasasMissao(conteudoDeContingencia.casas);
+        setCasasMissao(casasPublicas);
       } finally {
         setLoadingCasas(false);
       }
@@ -380,6 +307,21 @@ export default function Home() {
         </div>
       </section>
 
+      <nav aria-label="Atalhos do site" className="mx-auto grid w-full max-w-7xl grid-cols-2 gap-3 px-4 py-6 lg:grid-cols-4">
+        {[
+          ["/hospital", "Hospital", Stethoscope],
+          ["/obras-e-missoes", "Obras e Missões", Globe],
+          ["/doacoes", "Doações", Heart],
+          ["/contato", "Contato", Phone],
+        ].map(([rota, titulo, Icone]) => (
+          <Link key={rota} to={rota} className="flex min-h-16 items-center gap-2 rounded-2xl border border-slate-200 bg-white px-3 py-3 text-sm font-bold text-[#005a8d] shadow-sm transition-colors hover:border-[#005a8d] hover:bg-sky-50 sm:px-5">
+            <Icone aria-hidden="true" className="h-5 w-5 shrink-0" />
+            {titulo}
+            <ChevronRight aria-hidden="true" className="ml-auto hidden h-4 w-4 shrink-0 sm:block" />
+          </Link>
+        ))}
+      </nav>
+
       {/* SEÇÃO DE ANIVERSARIANTES DO DIA */}
       {!loadingAniversariantes && aniversariantes.length > 0 && (
         <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 my-16 w-full">
@@ -543,7 +485,7 @@ export default function Home() {
             <div className="bg-white/10 border border-white/15 rounded-3xl p-6 sm:p-10 backdrop-blur-md shadow-xl grid md:grid-cols-2 gap-8 items-center animate-fadeIn">
               {casasMissao[indiceCarrosselCasas].foto_url && (
                 <div className="h-64 sm:h-80 rounded-2xl overflow-hidden bg-black/20 shadow-inner">
-                  <img src={casasMissao[indiceCarrosselCasas].foto_url} alt={casasMissao[indiceCarrosselCasas].nome_casa} className="w-full h-full object-cover" />
+                  <img loading="lazy" decoding="async" src={casasMissao[indiceCarrosselCasas].foto_url} alt={casasMissao[indiceCarrosselCasas].nome_casa} className="w-full h-full object-cover" />
                 </div>
               )}
               <div className="space-y-4">
@@ -608,7 +550,7 @@ export default function Home() {
                   <div>
                     {item.foto_url && (
                       <div className="h-52 w-full overflow-hidden bg-gray-100">
-                        <img src={item.foto_url} alt={item.titulo} className="w-full h-full object-cover" />
+                        <img loading="lazy" decoding="async" src={item.foto_url} alt={item.titulo} className="w-full h-full object-cover" />
                       </div>
                     )}
                     <div className="p-6 space-y-3">

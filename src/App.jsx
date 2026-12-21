@@ -1,3 +1,4 @@
+import { lazy, Suspense } from "react";
 import { HashRouter as Router, Routes, Route, Navigate } from "react-router-dom";
 import Header from "./components/Header";
 import Footer from "./components/Footer";
@@ -5,7 +6,6 @@ import FloatingDonationButton from "./components/FloatingDonationButton";
 import PopupNovena from "./components/PopupNovena";
 import Home from "./pages/Home";
 import InstitucionalSubNav from "./components/InstitucionalSubNav";
-import LoginUnificado from "./admin/LoginUnificado";
 import Agenda from "./pages/Agenda";
 import ObrasMissoes from "./pages/ObrasMissoes";
 import Noticias from "./pages/Noticias";
@@ -13,7 +13,6 @@ import Vocacional from "./pages/Vocacional";
 import Contato from "./pages/Contato";
 import Doacoes from "./pages/Doacoes";
 import Pastoral from "./pages/Pastoral";
-import DashboardHospital from "./pages/DashboardHospital"; // Importa a página pública dedicada ao Hospital
 
 // Import das subpáginas institucionais
 import SobreNos from "./pages/institucional/SobreNos";
@@ -22,6 +21,9 @@ import MadresGerais from "./pages/institucional/MadresGerais";
 import Irmas from "./pages/institucional/Irmas";
 import Memorial from "./pages/institucional/Memorial";
 import CausaDomCampelo from "./pages/institucional/CausaDomCampelo";
+
+const LoginUnificado = lazy(() => import("./admin/LoginUnificado"));
+const DashboardHospital = lazy(() => import("./pages/DashboardHospital"));
 
 function LayoutInstitucional({ children }) {
   return (
@@ -62,7 +64,7 @@ export default function App() {
 
 
             {/* Rotas dedicadas ao Hospital e Maternidade Santa Maria */}
-            <Route path="/hospital" element={<DashboardHospital />} />
+            <Route path="/hospital" element={<Suspense fallback={<p role="status" className="p-8 text-center">Carregando painel do hospital…</p>}><DashboardHospital /></Suspense>} />
 
 
             <Route path="/vocacional" element={<Vocacional />} />
@@ -70,7 +72,7 @@ export default function App() {
             <Route path="/contato" element={<Contato />} />
             <Route path="/doacoes" element={<Doacoes />} />
             <Route path="/obras-e-missoes" element={<ObrasMissoes />} />
-            <Route path="/admin/:painel?" element={<LoginUnificado />} />
+            <Route path="/admin/:painel?" element={<Suspense fallback={<p role="status" className="p-8 text-center">Carregando área restrita…</p>}><LoginUnificado /></Suspense>} />
           </Routes>
         </main>
 

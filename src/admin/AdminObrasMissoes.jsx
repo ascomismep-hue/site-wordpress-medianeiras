@@ -58,18 +58,42 @@ export default function AdminObrasMissoes({ onLogout }) {
     if (!file) return;
 
     setUploading(true);
-    const fileExt = file.name.split('.').pop();
-    const fileName = `obras/${crypto.randomUUID()}.${fileExt}`;
-    let { error: uploadError } = await supabase.storage.from('images').upload(fileName, file);
+    try {
+      let arquivo = file;
+      let extensao = file.name.split(".").pop();
 
-    if (uploadError) {
-      alert("Erro ao enviar imagem: " + uploadError.message);
+      if (["image/jpeg", "image/png"].includes(file.type) && typeof createImageBitmap === "function") {
+        const imagem = await createImageBitmap(file);
+        try {
+          const escala = Math.min(1, 1600 / Math.max(imagem.width, imagem.height));
+          const canvas = document.createElement("canvas");
+          canvas.width = Math.max(1, Math.round(imagem.width * escala));
+          canvas.height = Math.max(1, Math.round(imagem.height * escala));
+          canvas.getContext("2d").drawImage(imagem, 0, 0, canvas.width, canvas.height);
+          const otimizada = await new Promise((resolve) => canvas.toBlob(resolve, "image/webp", 0.82));
+
+          if (otimizada?.type === "image/webp" && otimizada.size < file.size) {
+            arquivo = otimizada;
+            extensao = "webp";
+          }
+        } finally {
+          imagem.close();
+        }
+      }
+
+      const fileName = `obras/${crypto.randomUUID()}.${extensao}`;
+      const storage = supabase.storage.from("images");
+      const { error } = await storage.upload(fileName, arquivo, {
+        contentType: arquivo.type,
+        cacheControl: "31536000",
+      });
+      if (error) throw error;
+      callbackUrlSetter(storage.getPublicUrl(fileName).data.publicUrl);
+    } catch (error) {
+      alert("Erro ao enviar imagem: " + error.message);
+    } finally {
       setUploading(false);
-      return;
     }
-    const { data } = supabase.storage.from('images').getPublicUrl(fileName);
-    callbackUrlSetter(data.publicUrl);
-    setUploading(false);
   }
 
   async function handleSaveObra(e) {

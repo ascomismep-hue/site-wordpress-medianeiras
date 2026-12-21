@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { casasPublicas, obrasPublicas } from "../data/obrasPublicas.js";
 import { supabase } from "@/api/supabaseClient";
 import { Loader2, Heart, Building2, MapPin, Phone, GraduationCap, Stethoscope, Users, CheckCircle2, Church } from "lucide-react";
 
@@ -7,6 +8,7 @@ export default function ObrasMissoes() {
   const [obrasList, setObrasList] = useState([]);
   const [casasList, setCasasList] = useState([]);
   const [loading, setLoading] = useState(true);
+  const [contingencia, setContingencia] = useState(false);
 
   // Estado para controlar qual obra está expandida na aba Obras Sociais
   const [itemExpandido, setItemExpandido] = useState(null);
@@ -25,8 +27,9 @@ export default function ObrasMissoes() {
       supabase.from("casas_missao").select("*").order("ordem")
     ]);
 
-    if (obras) setObrasList(obras);
-    if (casas) setCasasList(casas);
+    setObrasList(obras ?? obrasPublicas);
+    setCasasList(casas ?? casasPublicas);
+    setContingencia(!obras || !casas);
     setLoading(false);
   }
 
@@ -36,8 +39,7 @@ export default function ObrasMissoes() {
 
   // Filtra as casas de missão de acordo com o estado selecionado
   const casasFiltradas = casasList.filter(casa => {
-    if (!estadoSelecionado || !casa.cidade_estado) return false;
-    return casa.cidade_estado.toUpperCase().includes(estadoSelecionado);
+    return !estadoSelecionado || casa.cidade_estado?.trim().toUpperCase().endsWith(estadoSelecionado);
   });
 
   const estadosInfo = {
@@ -90,6 +92,7 @@ export default function ObrasMissoes() {
       </div>
 
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+        {contingencia && <p role="status" className="mb-5 text-sm text-slate-700">Exibindo a lista institucional de 21/12/2026.</p>}
         {loading ? (
           <div className="flex justify-center py-24"><Loader2 className="w-8 h-8 animate-spin text-[#005a8d]" /></div>
         ) : abaAtiva === "obras" ? (
@@ -124,7 +127,7 @@ export default function ObrasMissoes() {
                       >
                         {item.foto_url && (
                           <div className="h-48 overflow-hidden bg-gray-100 relative">
-                            <img src={item.foto_url} alt={item.titulo} className="w-full h-full object-cover" />
+                            <img loading="lazy" decoding="async" src={item.foto_url} alt={item.titulo} className="w-full h-full object-cover" />
                             <span className="absolute top-3 right-3 bg-blue-600 text-white text-[10px] font-bold px-2.5 py-1 rounded-full shadow">
                               {isOpen ? "Recolher" : "Ver Detalhes"}
                             </span>
@@ -200,7 +203,7 @@ export default function ObrasMissoes() {
                       >
                         {item.foto_url && (
                           <div className="h-48 overflow-hidden bg-gray-100 relative">
-                            <img src={item.foto_url} alt={item.titulo} className="w-full h-full object-cover" />
+                            <img loading="lazy" decoding="async" src={item.foto_url} alt={item.titulo} className="w-full h-full object-cover" />
                             <span className="absolute top-3 right-3 bg-emerald-600 text-white text-[10px] font-bold px-2.5 py-1 rounded-full shadow">
                               {isOpen ? "Recolher" : "Ver Detalhes"}
                             </span>
@@ -276,7 +279,7 @@ export default function ObrasMissoes() {
                       >
                         {item.foto_url && (
                           <div className="h-48 overflow-hidden bg-gray-100 relative">
-                            <img src={item.foto_url} alt={item.titulo} className="w-full h-full object-cover" />
+                            <img loading="lazy" decoding="async" src={item.foto_url} alt={item.titulo} className="w-full h-full object-cover" />
                             <span className="absolute top-3 right-3 bg-red-600 text-white text-[10px] font-bold px-2.5 py-1 rounded-full shadow">
                               {isOpen ? "Recolher" : "Ver Detalhes"}
                             </span>
@@ -327,73 +330,27 @@ export default function ObrasMissoes() {
           <div className="space-y-8">
             <div className="text-center max-w-xl mx-auto space-y-2 mb-10">
               <h2 className="text-3xl font-serif font-bold text-[#005a8d]">Casas de Missão por Estado</h2>
-              <p className="text-gray-600 text-sm">Selecione um dos estados abaixo para visualizar as casas missionárias correspondentes.</p>
+              <p className="text-gray-600 text-sm">Consulte os endereços ou filtre a lista por estado.</p>
             </div>
 
-            <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
-              
-              {/* COLUNA ESQUERDA: PAINEL DE SELEÇÃO DOS ESTADOS DO NORDESTE (Ocupa 5 colunas) */}
-              <div className="lg:col-span-5 bg-white p-8 rounded-3xl shadow-sm border border-gray-100 space-y-6 sticky top-6">
-                <div className="text-center space-y-1">
-                  <span className="text-xs font-bold text-[#c5a059] uppercase tracking-wider">Região Nordeste</span>
-                  <h3 className="font-serif font-bold text-lg text-[#005a8d]">Escolha o Estado</h3>
-                </div>
-
-                <div className="grid grid-cols-2 gap-4">
-                  {Object.keys(estadosInfo).map(sigla => {
-                    const selecionado = estadoSelecionado === sigla;
-                    return (
-                      <button
-                        key={sigla}
-                        onClick={() => setEstadoSelecionado(sigla)}
-                        className={`p-5 rounded-2xl font-bold text-sm transition-all flex flex-col items-center justify-center gap-2 border shadow-sm ${
-                          selecionado
-                            ? "bg-[#e31e24] text-white border-[#e31e24] shadow-red-600/20 scale-105"
-                            : "bg-[#005a8d] text-white border-[#004068] hover:bg-[#004068]"
-                        }`}
-                      >
-                        <span className="text-xl tracking-wider">{sigla}</span>
-                        <span className="text-xs font-medium text-white/90">{estadosInfo[sigla].nome}</span>
-                      </button>
-                    );
-                  })}
-                </div>
-
-                <p className="text-xs text-gray-400 text-center pt-2">
-                  * Apenas os estados com frentes de missão ativas estão habilitados.
-                </p>
-              </div>
-
-              {/* COLUNA DIREITA: CASAS DO ESTADO SELECIONADO (Ocupa 7 colunas) */}
-              <div className="lg:col-span-7 space-y-6">
-                <div className="flex items-center justify-between border-b pb-4 bg-white p-6 rounded-3xl shadow-sm border border-gray-100">
-                  <h3 className="text-xl sm:text-2xl font-serif font-bold text-[#005a8d]">
-                    {estadoSelecionado ? `Casas em ${estadosInfo[estadoSelecionado]?.nome}` : "Selecione um estado ao lado"}
-                  </h3>
-                  {estadoSelecionado && (
-                    <span className="bg-[#005a8d]/10 text-[#005a8d] font-bold text-xs px-3.5 py-1.5 rounded-full">
-                      {casasFiltradas.length} encontrada(s)
-                    </span>
-                  )}
-                </div>
-
-                {!estadoSelecionado ? (
-                  <div className="text-center py-20 bg-white rounded-3xl border border-gray-100 shadow-sm text-gray-500">
-                    <MapPin className="w-12 h-12 text-[#c5a059] mx-auto mb-3 animate-bounce" />
-                    <p className="font-medium">Nenhum estado selecionado. Clique em Pernambuco, Ceará, Bahia ou Sergipe no painel ao lado.</p>
-                  </div>
-                ) : casasFiltradas.length === 0 ? (
-                  <div className="text-center py-20 bg-white rounded-3xl border border-gray-100 shadow-sm text-gray-500">
-                    <Church className="w-12 h-12 text-gray-300 mx-auto mb-3" />
-                    <p className="font-medium">Nenhuma casa de missão cadastrada neste estado no momento.</p>
-                  </div>
-                ) : (
-                  <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+            <div className="flex flex-wrap justify-center gap-2" aria-label="Filtrar casas por estado">
+              {[[null, "Todas"], ...Object.entries(estadosInfo).map(([sigla, estado]) => [sigla, estado.nome])].map(([sigla, nome]) => (
+                <button key={nome} type="button" aria-pressed={estadoSelecionado === sigla}
+                  onClick={() => setEstadoSelecionado(sigla)}
+                  className={`rounded-full border px-4 py-2 text-sm font-semibold ${estadoSelecionado === sigla ? "bg-[#005a8d] text-white" : "bg-white text-[#005a8d]"}`}>
+                  {nome}
+                </button>
+              ))}
+            </div>
+            <div className="space-y-4">
+              <p aria-live="polite" className="text-sm text-slate-600">{casasFiltradas.length} casas de missão</p>
+              {casasFiltradas.length === 0 ? <p>Nenhuma casa cadastrada neste estado.</p> : (
+                  <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-6">
                     {casasFiltradas.map(casa => (
                       <div key={casa.id} className="bg-white rounded-3xl shadow-sm border border-gray-100 overflow-hidden flex flex-col justify-between hover:shadow-md transition-all">
                         {casa.foto_url && (
                           <div className="h-44 overflow-hidden bg-gray-100">
-                            <img src={casa.foto_url} alt={casa.nome_casa} className="w-full h-full object-cover" />
+                            <img loading="lazy" decoding="async" src={casa.foto_url} alt={casa.nome_casa} className="w-full h-full object-cover" />
                           </div>
                         )}
                         <div className="p-6 space-y-3 flex-1 flex flex-col justify-between">
@@ -410,6 +367,7 @@ export default function ObrasMissoes() {
                               <MapPin className="w-3.5 h-3.5 text-[#c5a059] shrink-0 mt-0.5" /> 
                               <span>{casa.endereco}</span>
                             </p>
+                            <a className="inline-block py-2 font-bold text-[#005a8d] underline" href={`https://www.google.com/maps/search/?api=1&query=${encodeURIComponent([casa.nome_casa, casa.endereco, casa.cidade_estado].filter(Boolean).join(", "))}`} target="_blank" rel="noopener noreferrer">Como chegar</a>
                             {casa.telefone && (
                               <p className="flex items-center gap-1.5">
                                 <Phone className="w-3.5 h-3.5 text-[#c5a059] shrink-0" /> 
@@ -421,9 +379,7 @@ export default function ObrasMissoes() {
                       </div>
                     ))}
                   </div>
-                )}
-              </div>
-
+              )}
             </div>
 
           </div>

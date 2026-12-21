@@ -24,7 +24,8 @@ export default function Noticias() {
           .from("noticias")
           .select("*")
           .eq("id", id)
-          .single();
+          .eq("active", true)
+          .maybeSingle();
 
         if (data) setNoticiaUnica(data);
         else setNoticiaUnica(null);
@@ -32,9 +33,10 @@ export default function Noticias() {
         // Caso contrário, busca todas as notícias ativas
         const { data } = await supabase
           .from("noticias")
-          .select("*")
+          .select("id,titulo,subtitulo,foto_url,data_publicacao")
           .eq("active", true)
-          .order("data_publicacao", { ascending: false });
+          .order("data_publicacao", { ascending: false })
+          .order("id", { ascending: false });
 
         if (data) setNoticias(data);
       }
@@ -186,7 +188,7 @@ export default function Noticias() {
 
                 {item.foto_url && (
                   <div className="h-60 rounded-2xl overflow-hidden bg-gray-100">
-                    <img src={item.foto_url} alt={item.titulo} className="w-full h-full object-cover" />
+                    <img loading="lazy" decoding="async" src={item.foto_url} alt={item.titulo} className="w-full h-full object-cover" />
                   </div>
                 )}
 

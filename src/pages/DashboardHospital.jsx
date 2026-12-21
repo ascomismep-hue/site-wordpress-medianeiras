@@ -47,43 +47,32 @@ export default function DashboardHospital() {
   const [mesSelecionado, setMesSelecionado] = useState("TODOS");
   const [abaAtiva, setAbaAtiva] = useState("geral"); // Opções: 'geral', 'setores' ou 'comparativo'
   const [loading, setLoading] = useState(true);
-  const [dadosMensaisBanco, setDadosMensaisBanco] = useState([]);
-  const [dados2025Banco, setDados2025Banco] = useState([]);
-  const [dados2026Banco, setDados2026Banco] = useState([]);
+  const [dadosBanco, setDadosBanco] = useState([]);
+  const [erroDados, setErroDados] = useState(false);
   const [gerandoPdf, setGerandoPdf] = useState(false);
   const dashboardRef = useRef(null);
 
-  // Efeito executado na montagem do componente para carregar todos os registos
   useEffect(() => {
-    carregarTodosOsDados();
+    let ativo = true;
+    async function carregarIndicadores() {
+      const { data, error } = await supabase.from("hmsm_indicadores_mensais").select("*").in("ano", ANOS);
+      if (!ativo) return;
+      setDadosBanco(data ?? []);
+      setErroDados(Boolean(error));
+      setLoading(false);
+    }
+    carregarIndicadores();
+    return () => { ativo = false; };
   }, []);
 
-  async function carregarTodosOsDados() {
-    setLoading(true);
-    const { data, error } = await supabase
-      .from("hmsm_indicadores_mensais")
-      .select("*");
-
-    if (!error && data) {
-      setDadosMensaisBanco(data.filter(d => d.ano === anoSelecionado));
-      setDados2025Banco(data.filter(d => d.ano === 2025));
-      setDados2026Banco(data.filter(d => d.ano === 2026));
-    }
-    setLoading(false);
-  }
-
-  // Efeito executado sempre que o utilizador altera o ano nos botões do filtro
-  useEffect(() => {
-    carregarDadosAno(anoSelecionado);
-  }, [anoSelecionado]);
-
-  async function carregarDadosAno(ano) {
-    const { data } = await supabase
-      .from("hmsm_indicadores_mensais")
-      .select("*")
-      .eq("ano", ano);
-    if (data) setDadosMensaisBanco(data);
-  }
+  const dadosMensaisBanco = dadosBanco.filter(({ ano }) => ano === anoSelecionado);
+  const dados2025Banco = dadosBanco.filter(({ ano }) => ano === 2025);
+  const dados2026Banco = dadosBanco.filter(({ ano }) => ano === 2026);
+  const registrosPeriodo = mesSelecionado === "TODOS"
+    ? dadosMensaisBanco
+    : dadosMensaisBanco.filter(({ mes }) => mes === mesSelecionado);
+  const mesesComDados = MESES.filter((mes) => registrosPeriodo.some((registro) => registro.mes === mes));
+  const ultimaAtualizacao = Math.max(0, ...registrosPeriodo.map(({ atualizado_em }) => Date.parse(atualizado_em) || 0));
 
   // Identifica o registo do mês selecionado quando o filtro não for "TODOS"
   const mesAtualObj = mesSelecionado !== "TODOS" 
@@ -272,6 +261,18 @@ export default function DashboardHospital() {
 
       <main className="max-w-7xl mx-auto px-4 py-8 space-y-8" ref={dashboardRef}>
 
+        <section aria-labelledby="servicos-hospital" className="grid gap-4 rounded-3xl border border-slate-200 bg-white p-5 md:grid-cols-2">
+          <div>
+            <h2 id="servicos-hospital" className="text-lg font-bold text-[#003b6f]">Serviços do hospital</h2>
+            <p className="mt-2 text-sm text-slate-700">Urgência 24 horas, maternidade, internação, atendimento ambulatorial e apoio diagnóstico pelo SUS.</p>
+          </div>
+          <div className="space-y-2 text-sm text-slate-700">
+            <p className="font-semibold">Rua José Barreto de Alencar, 450, Centro, Araripina–PE</p>
+            <a className="mr-4 inline-block font-bold text-[#005a8d] underline" href="https://www.google.com/maps/search/?api=1&query=Hospital+e+Maternidade+Santa+Maria+Araripina" target="_blank" rel="noopener noreferrer">Como chegar</a>
+            <a className="inline-block font-bold text-[#005a8d] underline" href="https://cf.pe.gov.br/observatorio/estabelecimentos-de-saude/2639262" target="_blank" rel="noopener noreferrer">Contato cadastrado no CNES</a>
+          </div>
+        </section>
+
         {/* NAVEGAÇÃO DE ABAS */}
         <div className="flex bg-white p-2 rounded-2xl border border-slate-200 shadow-sm max-w-2xl mx-auto flex-wrap gap-1">
           <button
@@ -355,8 +356,17 @@ export default function DashboardHospital() {
 
         {loading ? (
           <div className="flex justify-center py-20"><Loader2 className="w-8 h-8 animate-spin text-[#003b6f]" /></div>
+        ) : erroDados ? (
+          <p role="status" className="rounded-2xl bg-white p-5 text-slate-700">Os indicadores estão temporariamente indisponíveis.</p>
         ) : (
           <>
+            {abaAtiva !== "comparativo" && (
+              <div className="rounded-2xl border border-slate-200 bg-white p-4 text-sm text-slate-700">
+                <h2 className="font-bold text-[#003b6f]">Nossos números</h2>
+                <p>Referência {anoSelecionado} · {mesesComDados.length ? mesesComDados.join(", ") : "sem dados no período selecionado"}</p>
+                {ultimaAtualizacao > 0 && <p>Última atualização em {new Intl.DateTimeFormat("pt-BR", { timeZone: "America/Sao_Paulo" }).format(ultimaAtualizacao)}</p>}
+              </div>
+            )}
             {/* ABA 1: VISÃO GERAL */}
             {abaAtiva === "geral" && (
               <div className="space-y-8">
