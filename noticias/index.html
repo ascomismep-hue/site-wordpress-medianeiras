@@ -1,0 +1,62 @@
+<!doctype html>
+<html lang="pt-BR">
+  <head>
+    <script>
+      (() => {
+        const loc = window.location;
+        const params = new URLSearchParams(loc.search);
+        const destino = loc.hash.startsWith("#/") ? loc.hash.slice(1) : params.get("p");
+        if (!destino) return;
+        try {
+          const url = new URL(destino, loc.origin);
+          if (url.origin !== loc.origin) return;
+          if (!loc.hash.startsWith("#/")) url.hash = loc.hash;
+          window.history.replaceState(null, "", url.pathname + url.search + url.hash);
+        } catch { /* Mantém a página para um endereço inválido. */ }
+      })();
+    </script>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <base href="/">
+    <title>Notícias | IRIMEP</title>
+    <meta name="description" content="Acompanhe notícias e comunicados das Irmãs Medianeiras da Paz.">
+    <link rel="canonical" href="https://irimep.com.br/noticias">
+    <meta property="og:type" content="website">
+    <meta property="og:title" content="Notícias | IRIMEP">
+    <meta property="og:description" content="Acompanhe notícias e comunicados das Irmãs Medianeiras da Paz.">
+    <meta property="og:url" content="https://irimep.com.br/noticias">
+    <meta property="og:image" content="https://irimep.com.br/logo.png">
+
+    <script>
+      tailwind.config = {
+        theme: {
+          extend: {
+            colors: {
+              primary: '#005a8d',
+              secondary: '#c5a059',
+              accent: '#e31e24',
+            }
+          }
+        }
+      }
+    </script>
+
+    <!-- Google Tag Manager -->
+    <script>(function(w,d,s,l,i){w[l]=w[l]||[];w[l].push({'gtm.start':
+    new Date().getTime(),event:'gtm.js'});var f=d.getElementsByTagName(s)[0],
+    j=d.createElement(s),dl=l!='dataLayer'?'&l='+l:'';j.async=true;j.src=
+    'https://www.googletagmanager.com/gtm.js?id='+i+dl;f.parentNode.insertBefore(j,f);
+    })(window,document,'script','dataLayer','GTM-NSPDDMXG');</script>
+    <!-- End Google Tag Manager -->
+    <script type="module" crossorigin src="./assets/index-Y65aoMZa.js"></script>
+    <link rel="stylesheet" crossorigin href="./assets/index-DMQZxXIN.css">
+  </head>
+  <body class="bg-[#fcfbf9] text-gray-800 antialiased">
+    <!-- Google Tag Manager (noscript) -->
+    <noscript><iframe src="https://www.googletagmanager.com/ns.html?id=GTM-NSPDDMXG"
+    height="0" width="0" style="display:none;visibility:hidden"></iframe></noscript>
+    <!-- End Google Tag Manager (noscript) -->
+
+    <div id="root"></div>
+  </body>
+</html>
