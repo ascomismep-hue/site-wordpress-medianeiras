@@ -66,8 +66,12 @@ export default function DashboardHospital() {
   }, []);
 
   const dadosMensaisBanco = dadosBanco.filter(({ ano }) => ano === anoSelecionado);
-  const dados2025Banco = dadosBanco.filter(({ ano }) => ano === 2025);
-  const dados2026Banco = dadosBanco.filter(({ ano }) => ano === 2026);
+  const meses2026 = new Set(dadosBanco.filter(({ ano }) => ano === 2026).map(({ mes }) => mes));
+  const mesesComparaveis = MESES.filter((mes) =>
+    meses2026.has(mes) && dadosBanco.some((registro) => registro.ano === 2025 && registro.mes === mes)
+  );
+  const dados2025Banco = dadosBanco.filter(({ ano, mes }) => ano === 2025 && mesesComparaveis.includes(mes));
+  const dados2026Banco = dadosBanco.filter(({ ano, mes }) => ano === 2026 && mesesComparaveis.includes(mes));
   const registrosPeriodo = mesSelecionado === "TODOS"
     ? dadosMensaisBanco
     : dadosMensaisBanco.filter(({ mes }) => mes === mesSelecionado);
@@ -152,8 +156,8 @@ export default function DashboardHospital() {
   ];
 
   // Dados formatados para os gráficos da Recharts
-  const dadosPizzaUpa = setorUpaDetalhes.map(i => ({ name: i.nome, value: i.qtd || 1 }));
-  const dadosPizzaUti = setorUtiDetalhes.map(i => ({ name: i.nome, value: i.qtd || 1 }));
+  const dadosPizzaUpa = setorUpaDetalhes.filter(({ qtd }) => qtd > 0).map(({ nome, qtd }) => ({ name: nome, value: qtd }));
+  const dadosPizzaUti = setorUtiDetalhes.filter(({ qtd }) => qtd > 0).map(({ nome, qtd }) => ({ name: nome, value: qtd }));
 
   const dadosBarraMensal = MESES.map(mesStr => {
     const m = dadosMensaisBanco.find(d => d.mes === mesStr);
@@ -175,6 +179,10 @@ export default function DashboardHospital() {
     rx: acc.rx + (curr.rx_geral || 0),
     total: 0
   }), { urgencias: 0, ambulatorio: 0, cirurgias: 0, internamentos: 0, partos: 0, rx: 0, total: 0 });
+
+  const formatarVariacao = (anterior, atual) => anterior > 0
+    ? new Intl.NumberFormat("pt-BR", { style: "percent", maximumFractionDigits: 1 }).format((atual - anterior) / anterior)
+    : "—";
 
   const totais2025 = somarAnoCompleto(dados2025Banco);
   totais2025.total = totais2025.urgencias + totais2025.ambulatorio + totais2025.cirurgias + totais2025.internamentos + totais2025.partos + totais2025.rx;
@@ -368,7 +376,8 @@ export default function DashboardHospital() {
               </div>
             )}
             {/* ABA 1: VISÃO GERAL */}
-            {abaAtiva === "geral" && (
+            {abaAtiva !== "comparativo" && registrosPeriodo.length === 0 && <p role="status">Nenhum indicador publicado para este período.</p>}
+            {abaAtiva === "geral" && registrosPeriodo.length > 0 && (
               <div className="space-y-8">
                 <div className="grid sm:grid-cols-2 lg:grid-cols-4 gap-6">
                   <div className="bg-white p-6 rounded-3xl border-t-4 border-[#003b6f] shadow-sm space-y-2">
@@ -443,7 +452,7 @@ export default function DashboardHospital() {
             )}
 
             {/* ABA 2: SETORES SEPARADOS */}
-            {abaAtiva === "setores" && (
+            {abaAtiva === "setores" && registrosPeriodo.length > 0 && (
               <div className="space-y-8">
                 <div className="bg-white p-6 rounded-3xl border border-slate-200 shadow-sm">
                   <h3 className="font-serif font-bold text-lg text-[#003b6f] mb-4 flex items-center gap-2">
@@ -504,11 +513,13 @@ export default function DashboardHospital() {
             )}
 
             {/* ABA 3: COMPARATIVO ANUAL */}
-            {abaAtiva === "comparativo" && (
+            {abaAtiva === "comparativo" && mesesComparaveis.length === 0 && <p role="status">Sem meses em comum para comparar 2025 e 2026.</p>}
+            {abaAtiva === "comparativo" && mesesComparaveis.length > 0 && (
               <div className="bg-white p-8 rounded-3xl border border-slate-200 shadow-sm space-y-6">
                 <div className="flex items-center justify-between border-b border-slate-100 pb-4 flex-wrap gap-4">
                   <div>
                     <h3 className="font-serif font-bold text-xl text-[#003b6f]">Tabela de Comparativo Anual (2025 vs 2026)</h3>
+                  <p className="text-sm text-slate-700">Meses considerados nos dois anos · {mesesComparaveis.join(", ")}</p>
                     <p className="text-xs text-slate-500 mt-1">Análise consolidada de realizações por grandes grupos de assistência hospitalar.</p>
                   </div>
                   <div className="flex items-center gap-2 bg-blue-50 px-3 py-2 rounded-xl text-xs font-bold text-[#003b6f]">
@@ -532,7 +543,7 @@ export default function DashboardHospital() {
                         <td className="p-4 text-center">{totais2025.urgencias.toLocaleString("pt-BR")}</td>
                         <td className="p-4 text-center">{totais2026.urgencias.toLocaleString("pt-BR")}</td>
                         <td className="p-4 text-center font-bold text-[#003b6f]">
-                          {(((totais2026.urgencias - totais2025.urgencias) / (totais2025.urgencias || 1)) * 100).toFixed(1)}%
+                          {formatarVariacao(totais2025.urgencias, totais2026.urgencias)}
                         </td>
                       </tr>
                       <tr className="hover:bg-slate-50">
@@ -540,7 +551,7 @@ export default function DashboardHospital() {
                         <td className="p-4 text-center">{totais2025.ambulatorio.toLocaleString("pt-BR")}</td>
                         <td className="p-4 text-center">{totais2026.ambulatorio.toLocaleString("pt-BR")}</td>
                         <td className="p-4 text-center font-bold text-[#003b6f]">
-                          {(((totais2026.ambulatorio - totais2025.ambulatorio) / (totais2025.ambulatorio || 1)) * 100).toFixed(1)}%
+                          {formatarVariacao(totais2025.ambulatorio, totais2026.ambulatorio)}
                         </td>
                       </tr>
                       <tr className="hover:bg-slate-50">
@@ -548,7 +559,7 @@ export default function DashboardHospital() {
                         <td className="p-4 text-center">{totais2025.cirurgias.toLocaleString("pt-BR")}</td>
                         <td className="p-4 text-center">{totais2026.cirurgias.toLocaleString("pt-BR")}</td>
                         <td className="p-4 text-center font-bold text-[#003b6f]">
-                          {(((totais2026.cirurgias - totais2025.cirurgias) / (totais2025.cirurgias || 1)) * 100).toFixed(1)}%
+                          {formatarVariacao(totais2025.cirurgias, totais2026.cirurgias)}
                         </td>
                       </tr>
                       <tr className="hover:bg-slate-50">
@@ -556,7 +567,7 @@ export default function DashboardHospital() {
                         <td className="p-4 text-center">{totais2025.internamentos.toLocaleString("pt-BR")}</td>
                         <td className="p-4 text-center">{totais2026.internamentos.toLocaleString("pt-BR")}</td>
                         <td className="p-4 text-center font-bold text-[#003b6f]">
-                          {(((totais2026.internamentos - totais2025.internamentos) / (totais2025.internamentos || 1)) * 100).toFixed(1)}%
+                          {formatarVariacao(totais2025.internamentos, totais2026.internamentos)}
                         </td>
                       </tr>
                       <tr className="hover:bg-slate-50">
@@ -564,7 +575,7 @@ export default function DashboardHospital() {
                         <td className="p-4 text-center">{totais2025.partos.toLocaleString("pt-BR")}</td>
                         <td className="p-4 text-center">{totais2026.partos.toLocaleString("pt-BR")}</td>
                         <td className="p-4 text-center font-bold text-[#003b6f]">
-                          {(((totais2026.partos - totais2025.partos) / (totais2025.partos || 1)) * 100).toFixed(1)}%
+                          {formatarVariacao(totais2025.partos, totais2026.partos)}
                         </td>
                       </tr>
                       <tr className="hover:bg-slate-50">
@@ -572,7 +583,7 @@ export default function DashboardHospital() {
                         <td className="p-4 text-center">{totais2025.rx.toLocaleString("pt-BR")}</td>
                         <td className="p-4 text-center">{totais2026.rx.toLocaleString("pt-BR")}</td>
                         <td className="p-4 text-center font-bold text-[#003b6f]">
-                          {(((totais2026.rx - totais2025.rx) / (totais2025.rx || 1)) * 100).toFixed(1)}%
+                          {formatarVariacao(totais2025.rx, totais2026.rx)}
                         </td>
                       </tr>
                       <tr className="bg-blue-50/50 font-bold text-[#003b6f]">
@@ -580,7 +591,7 @@ export default function DashboardHospital() {
                         <td className="p-4 text-center text-base">{totais2025.total.toLocaleString("pt-BR")}</td>
                         <td className="p-4 text-center text-base">{totais2026.total.toLocaleString("pt-BR")}</td>
                         <td className="p-4 text-center text-base text-[#e31e24]">
-                          {(((totais2026.total - totais2025.total) / (totais2025.total || 1)) * 100).toFixed(1)}%
+                          {formatarVariacao(totais2025.total, totais2026.total)}
                         </td>
                       </tr>
                     </tbody>

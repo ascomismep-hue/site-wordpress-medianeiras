@@ -67,7 +67,7 @@ export default function Home() {
       try {
         const { data, error } = await supabase
           .from("banners")
-          .select("*")
+          .select("id,foto_url,titulo,pos_x,pos_y,zoom,link")
           .eq("active", true)
           .order("order", { ascending: true });
         if (error) throw error;
@@ -85,7 +85,7 @@ export default function Home() {
         const hoje = new Date().toISOString().split('T')[0];
         const { data, error } = await supabase
           .from("agenda_eventos")
-          .select("*")
+          .select("id,titulo,data_evento,tipo,horario,local,descricao")
           .gte("data_evento", hoje)
           .order("data_evento", { ascending: true })
           .limit(6);
@@ -104,7 +104,7 @@ export default function Home() {
       try {
         const { data, error } = await supabase
           .from("casas_missao")
-          .select("*")
+          .select("id,nome_casa,cidade_estado,endereco,telefone,descricao_breve,foto_url")
           .order("ordem", { ascending: true });
         if (error) throw error;
         if (data) setCasasMissao(data);
@@ -121,7 +121,7 @@ export default function Home() {
       try {
         const { data, error } = await supabase
           .from("noticias")
-          .select("*")
+          .select("id,titulo,subtitulo,conteudo,foto_url,data_publicacao")
           .eq("active", true)
           .order("data_publicacao", { ascending: false })
           .limit(3);
@@ -138,23 +138,9 @@ export default function Home() {
 
     async function fetchAniversariantesHoje() {
       try {
-        const hoje = new Date();
-        const mesAtual = String(hoje.getMonth() + 1).padStart(2, '0');
-        const diaAtual = String(hoje.getDate()).padStart(2, '0');
-
-        const { data } = await supabase.from("irmas").select("*");
-        if (data) {
-          const aniversariantesHoje = data.filter(irma => {
-            if (!irma.data_nascimento) return false;
-            const partes = irma.data_nascimento.split('-');
-            if (partes.length === 3) {
-              const [, mes, dia] = partes;
-              return mes === mesAtual && dia === diaAtual;
-            }
-            return false;
-          });
-          setAniversariantes(aniversariantesHoje);
-        }
+        const { data, error } = await supabase.rpc("irmas_aniversariantes_hoje");
+        if (error) throw error;
+        setAniversariantesHoje(data ?? []);
       } catch (err) {
         console.error("Erro aniversariantes:", err);
       } finally {

@@ -8,21 +8,12 @@ export default function Irmas() {
 
   useEffect(() => {
     async function fetchIrmas() {
-      const { data } = await supabase.from("irmas").select("*").order("nome");
+      const { data } = await supabase.rpc("irmas_diretorio_publico");
       if (data) setIrmas(data);
       setLoading(false);
     }
     fetchIrmas();
   }, []);
-
-  // Função auxiliar para formatar datas de "AAAA-MM-DD" para "DD/MM/AAAA"
-  function formatarData(dataString) {
-    if (!dataString) return "";
-    if (dataString.includes("-")) {
-      return dataString.split("-").reverse().join("/");
-    }
-    return dataString;
-  }
 
   if (loading) return <div className="flex justify-center py-20"><Loader2 className="w-8 h-8 animate-spin text-[#005a8d]" /></div>;
 
@@ -56,11 +47,7 @@ export default function Irmas() {
               <div className="p-6 flex-1 flex flex-col justify-between">
                 <div>
                   <h3 className="text-xl font-serif font-bold text-[#005a8d] mb-3">{irma.nome}</h3>
-                  <div className="space-y-1.5 text-sm text-gray-600">
-                    <p><strong className="text-gray-800">Nascimento:</strong> {formatarData(irma.data_nascimento)} {irma.local_nascimento && `(${irma.local_nascimento})`}</p>
-                    {irma.primeiros_votos && <p><strong className="text-gray-800">Primeiros Votos:</strong> {formatarData(irma.primeiros_votos)}</p>}
-                    {irma.votos_perpetuos && <p><strong className="text-gray-800">Votos Perpétuos:</strong> {formatarData(irma.votos_perpetuos)}</p>}
-                  </div>
+
                 </div>
               </div>
             </div>

@@ -61,7 +61,7 @@ export default function PasswordRecovery({ children }) {
         {saved ? (
           <div className="space-y-4">
             <p role="status">Senha salva com sucesso.</p>
-            <a href="#/admin" className="font-semibold text-[#005a8d] underline"
+            <a href="/admin" className="font-semibold text-[#005a8d] underline"
               onClick={() => { setRecovery(false); setSaved(false); }}>
               Acessar a Área Restrita
             </a>

@@ -3,6 +3,7 @@ import { supabase } from "@/api/supabaseClient";
 import { Heart, Sparkles, CheckCircle2, Send, Users, Flame, BookOpen, ShieldCheck, Loader2 } from "lucide-react";
 
 export default function Vocacional() {
+  const [erroEnvio, setErroEnvio] = useState("");
   const [enviado, setEnviado] = useState(false);
   const [carregando, setCarregando] = useState(false);
   const [erroSexo, setErroSexo] = useState("");
@@ -19,6 +20,7 @@ export default function Vocacional() {
 
   async function handleSubmit(e) {
     e.preventDefault();
+    setErroEnvio("");
     setErroSexo("");
 
     if (form.sexo.toLowerCase() !== "feminino") {
@@ -44,10 +46,10 @@ export default function Vocacional() {
         setEnviado(true);
         setForm({ nome: "", idade: "", cidade_estado: "", telefone: "", email: "", sexo: "", testemunho: "" });
       } else {
-        alert("Erro ao enviar formulário. Tente novamente mais tarde.");
+        setErroEnvio("Erro ao enviar formulário. Tente novamente mais tarde.");
       }
     } catch (err) {
-      console.error("Erro:", err);
+      setErroEnvio("Erro ao enviar formulário. Tente novamente mais tarde.");
     } finally {
       setCarregando(false);
     }
@@ -168,6 +170,7 @@ export default function Vocacional() {
             </div>
           ) : (
             <form onSubmit={handleSubmit} className="space-y-6">
+                {erroEnvio && <p role="alert" className="rounded-lg bg-red-50 p-3 text-sm text-red-800">{erroEnvio}</p>}
               {erroSexo && (
                 <div className="bg-red-50 text-red-700 p-4 rounded-2xl text-sm font-medium border border-red-100">
                   {erroSexo}
@@ -176,8 +179,8 @@ export default function Vocacional() {
 
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                 <div>
-                  <label className="block text-xs font-bold text-gray-700 uppercase tracking-wider mb-1">Nome Completo</label>
-                  <input 
+                  <label htmlFor="vocacional-campo-1" className="block text-xs font-bold text-gray-700 uppercase tracking-wider mb-1">Nome Completo</label>
+                  <input id="vocacional-campo-1" 
                     type="text" 
                     required 
                     placeholder="Seu nome..." 
@@ -188,8 +191,8 @@ export default function Vocacional() {
                 </div>
 
                 <div>
-                  <label className="block text-xs font-bold text-gray-700 uppercase tracking-wider mb-1">Idade</label>
-                  <input 
+                  <label htmlFor="vocacional-campo-2" className="block text-xs font-bold text-gray-700 uppercase tracking-wider mb-1">Idade</label>
+                  <input id="vocacional-campo-2" 
                     type="number" 
                     required 
                     placeholder="Sua idade..." 
@@ -200,8 +203,8 @@ export default function Vocacional() {
                 </div>
 
                 <div>
-                  <label className="block text-xs font-bold text-gray-700 uppercase tracking-wider mb-1">Cidade / Estado</label>
-                  <input 
+                  <label htmlFor="vocacional-campo-3" className="block text-xs font-bold text-gray-700 uppercase tracking-wider mb-1">Cidade / Estado</label>
+                  <input id="vocacional-campo-3" 
                     type="text" 
                     required 
                     placeholder="Ex: Araripina - PE" 
@@ -212,8 +215,8 @@ export default function Vocacional() {
                 </div>
 
                 <div>
-                  <label className="block text-xs font-bold text-gray-700 uppercase tracking-wider mb-1">Telefone / WhatsApp</label>
-                  <input 
+                  <label htmlFor="vocacional-campo-4" className="block text-xs font-bold text-gray-700 uppercase tracking-wider mb-1">Telefone / WhatsApp</label>
+                  <input id="vocacional-campo-4" 
                     type="text" 
                     required 
                     placeholder="(00) 00000-0000" 
@@ -224,8 +227,8 @@ export default function Vocacional() {
                 </div>
 
                 <div>
-                  <label className="block text-xs font-bold text-gray-700 uppercase tracking-wider mb-1">E-mail</label>
-                  <input 
+                  <label htmlFor="vocacional-campo-5" className="block text-xs font-bold text-gray-700 uppercase tracking-wider mb-1">E-mail</label>
+                  <input id="vocacional-campo-5" 
                     type="email" 
                     required 
                     placeholder="seuemail@exemplo.com" 
@@ -236,8 +239,8 @@ export default function Vocacional() {
                 </div>
 
                 <div>
-                  <label className="block text-xs font-bold text-gray-700 uppercase tracking-wider mb-1">Sexo (Validação)</label>
-                  <select 
+                  <label htmlFor="vocacional-campo-6" className="block text-xs font-bold text-gray-700 uppercase tracking-wider mb-1">Sexo (Validação)</label>
+                  <select id="vocacional-campo-6" 
                     required 
                     value={form.sexo} 
                     onChange={e => setForm({...form, sexo: e.target.value})} 
@@ -251,8 +254,8 @@ export default function Vocacional() {
               </div>
 
               <div>
-                <label className="block text-xs font-bold text-gray-700 uppercase tracking-wider mb-1">Fale um pouco sobre sua caminhada e desejo vocacional</label>
-                <textarea 
+                <label htmlFor="vocacional-campo-7" className="block text-xs font-bold text-gray-700 uppercase tracking-wider mb-1">Fale um pouco sobre sua caminhada e desejo vocacional</label>
+                <textarea id="vocacional-campo-7" 
                   rows="4" 
                   required 
                   placeholder="Como sentiu o chamado? Participa de alguma paróquia ou movimento?" 

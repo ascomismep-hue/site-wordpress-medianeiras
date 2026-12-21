@@ -1,8 +1,10 @@
+import AccessibleDialog from "../components/AccessibleDialog.jsx";
 import { useEffect, useState } from "react";
 import { supabase } from "@/api/supabaseClient";
 import { Heart, QrCode, Copy, Check, Calendar, User, Phone, Mail, Building2, Sparkles, Loader2, Send } from "lucide-react";
 
 export default function Doacoes() {
+  const [erroEnvio, setErroEnvio] = useState("");
   const [causas, setCausas] = useState([]);
   const [loading, setLoading] = useState(true);
   const [copiadoId, setCopiadoId] = useState(null);
@@ -18,7 +20,6 @@ export default function Doacoes() {
     nome: "",
     email: "",
     telefone: "",
-    data_nascimento: "",
     valor: ""
   });
 
@@ -51,6 +52,7 @@ export default function Doacoes() {
 
   async function handleConfirmarCompromisso(e) {
     e.preventDefault();
+    setErroEnvio("");
     setEnviando(true);
 
     try {
@@ -62,7 +64,6 @@ export default function Doacoes() {
           nome: formDoador.nome,
           email: formDoador.email,
           telefone: formDoador.telefone,
-          data_nascimento: formDoador.data_nascimento || null,
           tipo: tipoDoacao,
           valor: parseFloat(formDoador.valor) || 0
         }
@@ -71,7 +72,7 @@ export default function Doacoes() {
       if (!error) {
         setSucessoDoacao(true);
       } else {
-        alert("Erro ao registrar doação. Tente novamente.");
+        setErroEnvio("Erro ao registrar doação. Tente novamente.");
       }
     } catch (err) {
       console.error(err);
@@ -148,7 +149,7 @@ export default function Doacoes() {
                       }}
                       className="w-full bg-[#e31e24] hover:bg-[#c9181d] text-white font-bold py-3.5 rounded-2xl transition-all shadow-sm text-sm flex items-center justify-center gap-2"
                     >
-                      <Heart className="w-4 h-4 fill-white" /> Contribuir com esta Causa
+                      <Heart className="w-4 h-4 fill-white" /> Registrar intenção de doação
                     </button>
                   </div>
                 </div>
@@ -162,9 +163,11 @@ export default function Doacoes() {
 
       {/* MODAL DE DOAÇÃO */}
       {causaSelecionada && (
-        <div className="fixed inset-0 bg-black/60 backdrop-blur-xs z-50 flex items-center justify-center p-4 overflow-y-auto">
+        <AccessibleDialog label="Registrar intenção de doação" onClose={() => setCausaSelecionada(null)}>
           <div className="bg-white max-w-lg w-full p-8 rounded-3xl shadow-2xl space-y-6 relative animate-fadeIn my-8">
             <button
+              type="button"
+              aria-label="Fechar formulário de doação"
               onClick={() => setCausaSelecionada(null)}
               className="absolute top-6 right-6 text-gray-400 hover:text-gray-600 font-bold text-lg"
             >
@@ -179,11 +182,11 @@ export default function Doacoes() {
             {sucessoDoacao ? (
               <div className="bg-emerald-50 text-emerald-800 p-6 rounded-3xl text-center space-y-3 border border-emerald-100">
                 <Check className="w-12 h-12 text-emerald-600 mx-auto" />
-                <h3 className="font-serif text-xl font-bold">Obrigado pela sua Generosidad!</h3>
+                <h3 className="font-serif text-xl font-bold">Intenção de doação registrada</h3>
                 <p className="text-xs text-emerald-700 leading-relaxed">
                   {tipoDoacao === "mensal" 
                     ? "Seu compromisso mensal foi registrado com sucesso em nossa base. Entraremos em contato periodicamente."
-                    : "Agradecemos sua doação única. Que Deus abençoe sua vida!"}
+                    : "Sua intenção foi registrada. A transferência é realizada no aplicativo do seu banco."}
                 </p>
                 <button
                   onClick={() => setCausaSelecionada(null)}
@@ -194,6 +197,7 @@ export default function Doacoes() {
               </div>
             ) : (
               <form onSubmit={handleConfirmarCompromisso} className="space-y-4">
+                {erroEnvio && <p role="alert" className="rounded-lg bg-red-50 p-3 text-sm text-red-800">{erroEnvio}</p>}
                 {/* QR Code se cadastrado */}
                 {causaSelecionada.qr_code_url && (
                   <div className="flex flex-col items-center justify-center p-4 bg-gray-50 rounded-2xl border">
@@ -228,26 +232,22 @@ export default function Doacoes() {
 
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                   <div>
-                    <label className="block text-xs font-bold text-gray-700 uppercase mb-1">Seu Nome</label>
-                    <input type="text" required placeholder="Nome completo" value={formDoador.nome} onChange={e => setFormDoador({...formDoador, nome: e.target.value})} className="w-full p-3 rounded-xl border border-gray-300 text-sm" />
+                    <label htmlFor="doacoes-campo-1" className="block text-xs font-bold text-gray-700 uppercase mb-1">Seu Nome</label>
+                    <input id="doacoes-campo-1" type="text" required placeholder="Nome completo" value={formDoador.nome} onChange={e => setFormDoador({...formDoador, nome: e.target.value})} className="w-full p-3 rounded-xl border border-gray-300 text-sm" />
                   </div>
                   <div>
-                    <label className="block text-xs font-bold text-gray-700 uppercase mb-1">E-mail</label>
-                    <input type="email" required placeholder="email@exemplo.com" value={formDoador.email} onChange={e => setFormDoador({...formDoador, email: e.target.value})} className="w-full p-3 rounded-xl border border-gray-300 text-sm" />
+                    <label htmlFor="doacoes-campo-2" className="block text-xs font-bold text-gray-700 uppercase mb-1">E-mail</label>
+                    <input id="doacoes-campo-2" type="email" required placeholder="email@exemplo.com" value={formDoador.email} onChange={e => setFormDoador({...formDoador, email: e.target.value})} className="w-full p-3 rounded-xl border border-gray-300 text-sm" />
                   </div>
                   <div>
-                    <label className="block text-xs font-bold text-gray-700 uppercase mb-1">Telefone / WhatsApp</label>
-                    <input type="text" required placeholder="(00) 00000-0000" value={formDoador.telefone} onChange={e => setFormDoador({...formDoador, telefone: e.target.value})} className="w-full p-3 rounded-xl border border-gray-300 text-sm" />
+                    <label htmlFor="doacoes-campo-3" className="block text-xs font-bold text-gray-700 uppercase mb-1">Telefone / WhatsApp</label>
+                    <input id="doacoes-campo-3" type="text" required placeholder="(00) 00000-0000" value={formDoador.telefone} onChange={e => setFormDoador({...formDoador, telefone: e.target.value})} className="w-full p-3 rounded-xl border border-gray-300 text-sm" />
                   </div>
-                  <div>
-                    <label className="block text-xs font-bold text-gray-700 uppercase mb-1">Data de Nascimento (Aniversário)</label>
-                    <input type="date" required={tipoDoacao === "mensal"} value={formDoador.data_nascimento} onChange={e => setFormDoador({...formDoador, data_nascimento: e.target.value})} className="w-full p-3 rounded-xl border border-gray-300 text-sm" />
                   </div>
-                </div>
 
                 <div>
-                  <label className="block text-xs font-bold text-gray-700 uppercase mb-1">Valor da Contribuição (R$)</label>
-                  <input type="number" step="0.01" required placeholder="Ex: 50.00" value={formDoador.valor} onChange={e => setFormDoador({...formDoador, valor: e.target.value})} className="w-full p-3 rounded-xl border border-gray-300 text-sm font-bold" />
+                  <label htmlFor="doacoes-campo-4" className="block text-xs font-bold text-gray-700 uppercase mb-1">Valor da Contribuição (R$)</label>
+                  <input id="doacoes-campo-4" type="number" step="0.01" required placeholder="Ex: 50.00" value={formDoador.valor} onChange={e => setFormDoador({...formDoador, valor: e.target.value})} className="w-full p-3 rounded-xl border border-gray-300 text-sm font-bold" />
                 </div>
 
                 <div className="bg-blue-50 p-3 rounded-xl text-[11px] text-[#005a8d] leading-relaxed">
@@ -265,7 +265,7 @@ export default function Doacoes() {
               </form>
             )}
           </div>
-        </div>
+        </AccessibleDialog>
       )}
     </div>
   );

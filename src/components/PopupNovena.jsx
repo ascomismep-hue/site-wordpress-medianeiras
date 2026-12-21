@@ -1,3 +1,4 @@
+import AccessibleDialog from "./AccessibleDialog.jsx";
 import { useState, useEffect } from "react";
 import { X, Sparkles, BookOpen } from "lucide-react";
 
@@ -28,13 +29,13 @@ export default function PopupNovena() {
   if (!visivel) return null;
 
   return (
-    <div className="fixed inset-0 bg-black/70 backdrop-blur-xs z-50 flex items-center justify-center p-4 animate-fadeIn">
+    <AccessibleDialog label="Novena das Irmãs Medianeiras da Paz" onClose={() => setVisivel(false)}>
       
       {/* 1. MODO AVISO (30/10 a 05/11) */}
       {tipoAtivo === "aviso" && (
         <div className="bg-white max-w-lg w-full rounded-[2.5rem] shadow-2xl overflow-hidden p-8 relative text-center space-y-6 border-2 border-[#c5a059]/30">
           <button 
-            onClick={() => setVisivel(false)}
+            aria-label="Fechar aviso da novena" onClick={() => setVisivel(false)}
             className="absolute top-6 right-6 bg-gray-100 hover:bg-gray-200 text-gray-700 p-2.5 rounded-full transition-colors cursor-pointer"
             title="Fechar"
           >
@@ -58,7 +59,7 @@ export default function PopupNovena() {
           </div>
 
           <button 
-            onClick={() => setVisivel(false)}
+            aria-label="Fechar aviso da novena" onClick={() => setVisivel(false)}
             className="w-full py-3.5 bg-[#005a8d] hover:bg-[#004068] text-white rounded-2xl font-bold text-sm transition-all shadow-md cursor-pointer"
           >
             Acessar o Site
@@ -71,7 +72,7 @@ export default function PopupNovena() {
         <div className="bg-white max-w-4xl w-full rounded-[2.5rem] shadow-2xl overflow-hidden grid grid-cols-1 md:grid-cols-12 relative text-gray-900 border-2 border-[#c5a059]/30">
           
           <button 
-            onClick={() => setVisivel(false)}
+            aria-label="Fechar aviso da novena" onClick={() => setVisivel(false)}
             className="absolute top-4 right-4 z-20 bg-black/40 hover:bg-black/60 text-white p-2 rounded-full transition-colors cursor-pointer"
             title="Fechar e entrar no site"
           >
@@ -113,7 +114,7 @@ export default function PopupNovena() {
             </div>
 
             <button 
-              onClick={() => setVisivel(false)}
+              aria-label="Fechar aviso da novena" onClick={() => setVisivel(false)}
               className="w-full py-3.5 bg-[#005a8d] hover:bg-[#004068] text-white rounded-2xl font-bold text-xs transition-all shadow-md cursor-pointer uppercase tracking-wider"
             >
               Rezar e Entrar no Site
@@ -123,6 +124,6 @@ export default function PopupNovena() {
         </div>
       )}
 
-    </div>
+    </AccessibleDialog>
   );
 }

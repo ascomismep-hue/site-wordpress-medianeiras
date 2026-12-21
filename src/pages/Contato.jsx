@@ -3,6 +3,7 @@ import { supabase } from "@/api/supabaseClient";
 import { MapPin, Phone, Mail, Send, CheckCircle2, Loader2, Church, Sparkles } from "lucide-react";
 
 export default function Contato() {
+  const [erroEnvio, setErroEnvio] = useState("");
   const [enviado, setEnviado] = useState(false);
   const [carregando, setCarregando] = useState(false);
 
@@ -16,6 +17,7 @@ export default function Contato() {
 
   async function handleSubmit(e) {
     e.preventDefault();
+    setErroEnvio("");
     setCarregando(true);
 
     try {
@@ -34,10 +36,10 @@ export default function Contato() {
         setEnviado(true);
         setForm({ nome: "", email: "", telefone: "", assunto: "", mensagem: "" });
       } else {
-        alert("Erro ao enviar mensagem. Tente novamente mais tarde.");
+        setErroEnvio("Erro ao enviar mensagem. Tente novamente mais tarde.");
       }
     } catch (err) {
-      console.error("Erro:", err);
+      setErroEnvio("Erro ao enviar mensagem. Tente novamente mais tarde.");
     } finally {
       setCarregando(false);
     }
@@ -125,10 +127,11 @@ export default function Contato() {
               </div>
             ) : (
               <form onSubmit={handleSubmit} className="space-y-4">
+                {erroEnvio && <p role="alert" className="rounded-lg bg-red-50 p-3 text-sm text-red-800">{erroEnvio}</p>}
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                   <div>
-                    <label className="block text-xs font-bold text-gray-700 uppercase tracking-wider mb-1">Seu Nome</label>
-                    <input 
+                    <label htmlFor="contato-campo-1" className="block text-xs font-bold text-gray-700 uppercase tracking-wider mb-1">Seu Nome</label>
+                    <input id="contato-campo-1" 
                       type="text" 
                       required 
                       placeholder="Nome completo..." 
@@ -138,8 +141,8 @@ export default function Contato() {
                     />
                   </div>
                   <div>
-                    <label className="block text-xs font-bold text-gray-700 uppercase tracking-wider mb-1">Seu E-mail</label>
-                    <input 
+                    <label htmlFor="contato-campo-2" className="block text-xs font-bold text-gray-700 uppercase tracking-wider mb-1">Seu E-mail</label>
+                    <input id="contato-campo-2" 
                       type="email" 
                       required 
                       placeholder="seuemail@exemplo.com" 
@@ -152,8 +155,8 @@ export default function Contato() {
 
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                   <div>
-                    <label className="block text-xs font-bold text-gray-700 uppercase tracking-wider mb-1">Telefone / WhatsApp</label>
-                    <input 
+                    <label htmlFor="contato-campo-3" className="block text-xs font-bold text-gray-700 uppercase tracking-wider mb-1">Telefone / WhatsApp</label>
+                    <input id="contato-campo-3" 
                       type="text" 
                       placeholder="(00) 00000-0000" 
                       value={form.telefone} 
@@ -162,8 +165,8 @@ export default function Contato() {
                     />
                   </div>
                   <div>
-                    <label className="block text-xs font-bold text-gray-700 uppercase tracking-wider mb-1">Assunto</label>
-                    <input 
+                    <label htmlFor="contato-campo-4" className="block text-xs font-bold text-gray-700 uppercase tracking-wider mb-1">Assunto</label>
+                    <input id="contato-campo-4" 
                       type="text" 
                       required 
                       placeholder="Ex: Pedido de Oração, Visita..." 
@@ -175,8 +178,8 @@ export default function Contato() {
                 </div>
 
                 <div>
-                  <label className="block text-xs font-bold text-gray-700 uppercase tracking-wider mb-1">Mensagem</label>
-                  <textarea 
+                  <label htmlFor="contato-campo-5" className="block text-xs font-bold text-gray-700 uppercase tracking-wider mb-1">Mensagem</label>
+                  <textarea id="contato-campo-5" 
                     rows="4" 
                     required 
                     placeholder="Escreva sua mensagem aqui..." 

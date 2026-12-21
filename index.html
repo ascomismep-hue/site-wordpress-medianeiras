@@ -1,21 +1,25 @@
 <!doctype html>
 <html lang="pt-BR">
   <head>
-    <script type="text/javascript">
-      (function() {
-        var q = window.location.search;
-        if (q.indexOf('?p=') === 0) {
-          window.history.replaceState(null, null,
-            window.location.pathname.slice(0, -1) + q.slice(3).replace(/&q=/, '?')
-          );
-        }
+    <script>
+      (() => {
+        const loc = window.location;
+        const params = new URLSearchParams(loc.search);
+        const destino = loc.hash.startsWith("#/") ? loc.hash.slice(1) : params.get("p");
+        if (!destino) return;
+        try {
+          const url = new URL(destino, loc.origin);
+          if (url.origin !== loc.origin) return;
+          if (!loc.hash.startsWith("#/")) url.hash = loc.hash;
+          window.history.replaceState(null, "", url.pathname + url.search + url.hash);
+        } catch { /* Mantém a página para um endereço inválido. */ }
       })();
     </script>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <!-- METADADOS_PUBLICOS -->
     <title>IRIMEP - Instituto Religioso das Medianeiras da Paz</title>
-    <!-- Tailwind CSS CDN para garantir estilo imediato no GitHub Pages -->
-    <script src="https://cdn.tailwindcss.com"></script>
+
     <script>
       tailwind.config = {
         theme: {
@@ -40,7 +44,7 @@
   </head>
   <body class="bg-[#fcfbf9] text-gray-800 antialiased">
     <!-- Google Tag Manager (noscript) -->
-    <noscript><iframe src="https://www.googletagmanager.com/ns.html?id=GTM-XXXXXXX"
+    <noscript><iframe src="https://www.googletagmanager.com/ns.html?id=GTM-NSPDDMXG"
     height="0" width="0" style="display:none;visibility:hidden"></iframe></noscript>
     <!-- End Google Tag Manager (noscript) -->
 

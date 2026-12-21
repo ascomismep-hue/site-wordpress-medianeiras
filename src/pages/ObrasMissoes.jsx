@@ -9,6 +9,7 @@ export default function ObrasMissoes() {
   const [casasList, setCasasList] = useState([]);
   const [loading, setLoading] = useState(true);
   const [contingencia, setContingencia] = useState(false);
+  const [dataContingencia, setDataContingencia] = useState("21/12/2026");
 
   // Estado para controlar qual obra está expandida na aba Obras Sociais
   const [itemExpandido, setItemExpandido] = useState(null);
@@ -27,9 +28,23 @@ export default function ObrasMissoes() {
       supabase.from("casas_missao").select("*").order("ordem")
     ]);
 
-    setObrasList(obras ?? obrasPublicas);
-    setCasasList(casas ?? casasPublicas);
+    let cache;
+    try {
+      cache = JSON.parse(localStorage.getItem("irimep.obras-casas.v1") || "null");
+      if (Array.isArray(obras) && Array.isArray(casas)) {
+        const semFotos = (registros) => registros.map(({ foto_url, ...dados }) => dados);
+        localStorage.setItem("irimep.obras-casas.v1", JSON.stringify({
+          obras: semFotos(obras),
+          casas: semFotos(casas),
+          data: new Date().toLocaleDateString("pt-BR", { timeZone: "America/Sao_Paulo" }),
+        }));
+      }
+    } catch { /* O conteúdo institucional também funciona sem armazenamento local. */ }
+
+    setObrasList(obras ?? (Array.isArray(cache?.obras) ? cache.obras : obrasPublicas));
+    setCasasList(casas ?? (Array.isArray(cache?.casas) ? cache.casas : casasPublicas));
     setContingencia(!obras || !casas);
+    if (typeof cache?.data === "string") setDataContingencia(cache.data);
     setLoading(false);
   }
 
@@ -92,7 +107,7 @@ export default function ObrasMissoes() {
       </div>
 
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-        {contingencia && <p role="status" className="mb-5 text-sm text-slate-700">Exibindo a lista institucional de 21/12/2026.</p>}
+        {contingencia && <p role="status" className="mb-5 text-sm text-slate-700">Exibindo conteúdo de contingência de {dataContingencia}.</p>}
         {loading ? (
           <div className="flex justify-center py-24"><Loader2 className="w-8 h-8 animate-spin text-[#005a8d]" /></div>
         ) : abaAtiva === "obras" ? (

@@ -57,7 +57,7 @@ export default function Noticias() {
 
   // Copiar link individual da notícia
   function handleCopiarLink(noticiaId) {
-    const url = `${window.location.origin}/#/noticias/${noticiaId}`;
+    const url = `${window.location.origin}/noticias/${noticiaId}`;
     navigator.clipboard.writeText(url);
     setCopiado(true);
     setTimeout(() => setCopiado(false), 3000);
