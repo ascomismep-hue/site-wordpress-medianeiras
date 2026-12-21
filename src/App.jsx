@@ -14,7 +14,6 @@ import Contato from "./pages/Contato";
 import Doacoes from "./pages/Doacoes";
 import Pastoral from "./pages/Pastoral";
 import DashboardHospital from "./pages/DashboardHospital"; // Importa a página pública dedicada ao Hospital
-import EncontroInstitucional2026 from "./pages/EncontroInstitucional2026";
 
 // Import das subpáginas institucionais
 import SobreNos from "./pages/institucional/SobreNos";
@@ -65,8 +64,6 @@ export default function App() {
             {/* Rotas dedicadas ao Hospital e Maternidade Santa Maria */}
             <Route path="/hospital" element={<DashboardHospital />} />
 
-            {/* Rotas do Encontro Institucional de Diretores e Coordenadores 2026 */}
-            <Route path="/encontro-2026" element={<EncontroInstitucional2026 />} />
 
             <Route path="/vocacional" element={<Vocacional />} />
             <Route path="/pastoral" element={<Pastoral />} />
