@@ -225,7 +225,7 @@ export default function Home() {
       
       {/* Hero Section: Banners de Largura Total otimizados para Mobile e Desktop */}
       <section className="relative w-full bg-[#002845] overflow-hidden shadow-inner">
-        <div className="w-full relative h-[180px] sm:h-[300px] lg:h-[410px] flex items-center justify-center bg-[#002845]">
+        <div className="w-full relative h-[180px] sm:h-[clamp(290px,39vw,520px)] flex items-center justify-center bg-[#002845]">
           
           {loadingBanners ? (
             <div className="absolute inset-0 flex items-center justify-center bg-[#002845]">
@@ -248,7 +248,7 @@ export default function Home() {
                       transform: `translate(${banner.pos_x || 0}px, ${banner.pos_y || 0}px) scale(${banner.zoom || 1})`,
                       transformOrigin: 'center center'
                     }}
-                    className="w-full h-full object-contain"
+                    className="w-full h-full object-contain sm:object-cover"
                   />
                   
 
@@ -266,9 +266,9 @@ export default function Home() {
 
         </div>
         {(banners.length > 1 || bannerAtivo?.link) && (
-          <div className="mx-auto flex min-h-12 max-w-7xl flex-wrap items-center justify-center gap-x-5 gap-y-1 px-4 py-1.5 sm:justify-between">
+          <div className="mx-auto flex min-h-12 max-w-7xl flex-wrap items-center justify-between gap-x-3 gap-y-1 px-4 py-1.5 sm:absolute sm:inset-x-0 sm:bottom-4 sm:z-20 sm:min-h-0 sm:flex-nowrap sm:px-6 sm:py-0">
             {banners.length > 1 && (
-              <div role="group" aria-label="Selecionar banner" className="flex flex-wrap items-center justify-center">
+              <div role="group" aria-label="Selecionar banner" className="flex flex-wrap items-center justify-center rounded-full bg-black/55 px-1">
                 {banners.map((banner, index) => (
                   <button
                     key={banner.id}
@@ -288,7 +288,7 @@ export default function Home() {
                 href={bannerAtivo.link}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="inline-flex min-h-9 items-center gap-2 rounded-lg bg-[#c5a059] px-4 py-1.5 text-center text-xs font-bold text-[#002845] hover:bg-[#dfbf77] focus-visible:outline-white sm:ml-auto sm:text-sm"
+                className="ml-auto inline-flex min-h-9 items-center gap-2 rounded-lg bg-[#c5a059] px-4 py-1.5 text-center text-xs font-bold text-[#002845] shadow-md hover:bg-[#dfbf77] focus-visible:outline-white sm:text-sm"
               >
                 {bannerAtivo.titulo || "Saiba mais"} <ChevronRight aria-hidden="true" className="h-4 w-4 shrink-0" />
               </a>
