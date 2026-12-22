@@ -312,6 +312,18 @@ export default function Home() {
         ))}
       </nav>
 
+      <section aria-labelledby="convite-vocacional" className="mx-auto w-full max-w-7xl px-4 pt-2 sm:px-6">
+        <div className="flex flex-col gap-5 rounded-3xl border border-sky-100 bg-[#edf7fa] px-6 py-7 sm:px-9 md:flex-row md:items-center md:justify-between">
+          <div className="max-w-2xl">
+            <h2 id="convite-vocacional" className="text-2xl font-extrabold tracking-tight text-[#002845] sm:text-3xl">Seja uma Irmã Medianeira da Paz</h2>
+            <p className="mt-2 text-sm leading-relaxed text-slate-700 sm:text-base">Quer descobrir se a vida religiosa é o seu caminho? Conheça nossa missão e converse com as Irmãs.</p>
+          </div>
+          <Link to="/vocacional" className="inline-flex min-h-12 shrink-0 items-center justify-center gap-2 self-start rounded-xl bg-[#005a8d] px-5 py-3 text-sm font-bold text-white hover:bg-[#004068] md:self-center">
+            Conhecer o caminho vocacional <ArrowRight aria-hidden="true" className="h-4 w-4" />
+          </Link>
+        </div>
+      </section>
+
       {/* SEÇÃO DE ANIVERSARIANTES DO DIA */}
       {!loadingAniversariantes && aniversariantes.length > 0 && (
         <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 my-16 w-full">
@@ -430,7 +442,7 @@ export default function Home() {
                 Sente o chamado divino para a vida consagrada? Descubra os passos para trilhar este caminho.
               </p>
             </div>
-            <Link to="/institucional/sobre-nos" className="text-[#c5a059] font-bold text-xs flex items-center gap-1 group-hover:translate-x-1 transition-transform">
+            <Link to="/vocacional" className="text-[#005a8d] font-bold text-xs flex items-center gap-1 group-hover:translate-x-1 transition-transform">
               Quero saber mais <ChevronRight className="w-3.5 h-3.5" />
             </Link>
           </div>
