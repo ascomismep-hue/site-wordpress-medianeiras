@@ -218,12 +218,14 @@ export default function Home() {
   const proximaCasa = () => setIndiceCarrosselCasas((prev) => (prev + 1) % casasMissao.length);
   const casaAnterior = () => setIndiceCarrosselCasas((prev) => (prev - 1 + casasMissao.length) % casasMissao.length);
 
+  const bannerAtivo = banners[indiceCarrosselBanners];
+
   return (
     <div className="flex flex-col min-h-screen bg-[#fcfbf9]">
       
       {/* Hero Section: Banners de Largura Total otimizados para Mobile e Desktop */}
       <section className="relative w-full bg-[#002845] overflow-hidden shadow-inner">
-        <div className="w-full relative h-[200px] sm:h-[380px] lg:h-[520px] flex items-center justify-center bg-[#002845]">
+        <div className="w-full relative h-[180px] sm:h-[300px] lg:h-[410px] flex items-center justify-center bg-[#002845]">
           
           {loadingBanners ? (
             <div className="absolute inset-0 flex items-center justify-center bg-[#002845]">
@@ -234,11 +236,11 @@ export default function Home() {
               {banners.map((banner, index) => (
                 <div
                   key={banner.id}
+                  aria-hidden={index !== indiceCarrosselBanners}
                   className={`absolute inset-0 transition-opacity duration-1000 overflow-hidden flex items-center justify-center ${
                     index === indiceCarrosselBanners ? "opacity-100 z-10" : "opacity-0 z-0"
                   }`}
                 >
-                  {/* object-contain no telemóvel para evitar cortes, object-cover em md+ */}
                   <img
                     src={banner.foto_url}
                     alt={banner.titulo}
@@ -246,21 +248,10 @@ export default function Home() {
                       transform: `translate(${banner.pos_x || 0}px, ${banner.pos_y || 0}px) scale(${banner.zoom || 1})`,
                       transformOrigin: 'center center'
                     }}
-                    className="w-full h-full object-contain md:object-cover bg-[#002845]"
+                    className="w-full h-full object-contain"
                   />
                   
-                  {banner.link && (
-                    <div className="absolute bottom-2 right-2 sm:bottom-4 sm:right-8 z-20">
-                      <a
-                        href={banner.link}
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        className="bg-[#c5a059] hover:bg-[#b08c48] text-white px-3 py-1.5 sm:px-5 sm:py-2.5 rounded-xl text-[10px] sm:text-sm font-bold shadow-xl flex items-center gap-1.5 transition-all"
-                      >
-                        {banner.titulo || "Saiba Mais"} <ChevronRight className="w-3.5 h-3.5 sm:w-4 sm:h-4" />
-                      </a>
-                    </div>
-                  )}
+
                 </div>
               ))}
             </div>
@@ -273,27 +264,40 @@ export default function Home() {
             </div>
           )}
 
-          {/* Indicadores / Bolinhas do Carrossel */}
-          {banners.length > 1 && (
-            <div className="absolute bottom-2 sm:bottom-4 left-1/2 -translate-x-1/2 z-20 flex items-center gap-1.5 bg-black/40 backdrop-blur-md px-3 py-1 rounded-full border border-white/20">
-              {banners.map((_, idx) => (
-                <button
-                  key={idx}
-                  onClick={() => setIndiceCarrosselBanners(idx)}
-                  className={`h-1.5 rounded-full transition-all cursor-pointer ${
-                    idx === indiceCarrosselBanners 
-                      ? "w-5 bg-[#c5a059]" 
-                      : "w-1.5 bg-white/40 hover:bg-white/70"
-                  }`}
-                  title={`Ir para banner ${idx + 1}`}
-                />
-              ))}
-            </div>
-          )}
         </div>
+        {(banners.length > 1 || bannerAtivo?.link) && (
+          <div className="mx-auto flex min-h-12 max-w-7xl flex-wrap items-center justify-center gap-x-5 gap-y-1 px-4 py-1.5 sm:justify-between">
+            {banners.length > 1 && (
+              <div role="group" aria-label="Selecionar banner" className="flex flex-wrap items-center justify-center">
+                {banners.map((banner, index) => (
+                  <button
+                    key={banner.id}
+                    type="button"
+                    aria-label={banner.titulo || `Banner ${index + 1}`}
+                    aria-pressed={index === indiceCarrosselBanners}
+                    onClick={() => setIndiceCarrosselBanners(index)}
+                    className="grid h-8 w-8 place-items-center rounded-full focus-visible:outline-white"
+                  >
+                    <span aria-hidden="true" className={`h-2 rounded-full motion-safe:transition-all ${index === indiceCarrosselBanners ? "w-5 bg-[#c5a059]" : "w-2 bg-white/60"}`} />
+                  </button>
+                ))}
+              </div>
+            )}
+            {bannerAtivo?.link && (
+              <a
+                href={bannerAtivo.link}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="inline-flex min-h-9 items-center gap-2 rounded-lg bg-[#c5a059] px-4 py-1.5 text-center text-xs font-bold text-[#002845] hover:bg-[#dfbf77] focus-visible:outline-white sm:ml-auto sm:text-sm"
+              >
+                {bannerAtivo.titulo || "Saiba mais"} <ChevronRight aria-hidden="true" className="h-4 w-4 shrink-0" />
+              </a>
+            )}
+          </div>
+        )}
       </section>
 
-      <nav aria-label="Atalhos do site" className="mx-auto grid w-full max-w-7xl grid-cols-2 gap-3 px-4 py-6 lg:grid-cols-4">
+      <nav id="atalhos-inicio" aria-label="Atalhos do site" className="mx-auto grid w-full max-w-7xl grid-cols-2 gap-3 px-4 py-6 lg:grid-cols-4">
         {[
           ["/hospital", "Hospital", Stethoscope],
           ["/obras-e-missoes", "Obras e Missões", Globe],

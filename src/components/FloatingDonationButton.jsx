@@ -1,30 +1,37 @@
-import { Link } from "react-router-dom";
+import { useEffect, useState } from "react";
+import { Link, useLocation } from "react-router-dom";
 import { Heart, Building2 } from "lucide-react";
 
-// Animação suave de flutuação para cima e para baixo
-const floatAnimation = `
-  @keyframes floatSlow {
-    0% { transform: translateY(0px); }
-    50% { transform: translateY(-8px); }
-    100% { transform: translateY(0px); }
-  }
-`;
-
 export default function FloatingDonationButton() {
-  return (
-    <>
-      <style>{floatAnimation}</style>
+  const inicio = useLocation().pathname === "/";
+  const [atalhosAcima, setAtalhosAcima] = useState(false);
 
-      {/* Contentor fixo no canto inferior direito alinhado na vertical */}
+  useEffect(() => {
+    if (!inicio) {
+      setAtalhosAcima(false);
+      return;
+    }
+
+    const atalhos = document.getElementById("atalhos-inicio");
+    if (!atalhos) return;
+    const atualizar = () => setAtalhosAcima(atalhos.getBoundingClientRect().bottom <= 0);
+    const observador = new IntersectionObserver(atualizar);
+    observador.observe(atalhos);
+    atualizar();
+    return () => observador.disconnect();
+  }, [inicio]);
+
+  if (inicio && !atalhosAcima) return null;
+
+  return (
       <div 
-        className="fixed bottom-6 right-6 sm:bottom-8 sm:right-8 z-50 flex flex-col gap-3.5 items-end"
-        style={{ animation: 'floatSlow 4s ease-in-out infinite' }}
+        className="fixed bottom-4 right-4 sm:bottom-8 sm:right-8 z-40 flex flex-col gap-3.5 items-end"
       >
         
         {/* BOTÃO 1: CORAÇÃO / DOE COM AMOR (VERMELHO) */}
         <Link
           to="/doacoes"
-          className="group flex items-center bg-[#e31e24] hover:bg-[#c9181d] text-white p-3.5 rounded-full shadow-lg transition-all duration-300 hover:shadow-xl border border-white/20"
+          className="group flex items-center bg-[#e31e24] hover:bg-[#c9181d] text-white p-2.5 sm:p-3.5 rounded-full shadow-lg transition-all duration-300 hover:shadow-xl border border-white/20"
           title="DOE COM AMOR"
         >
           {/* Texto deslizante que aparece ao passar o rato */}
@@ -41,7 +48,7 @@ export default function FloatingDonationButton() {
         {/* BOTÃO 2: HOSPITAL SANTA MARIA (AZUL INSTITUCIONAL) */}
         <Link
           to="/hospital" 
-          className="group flex items-center bg-[#005a8d] hover:bg-[#004068] text-white p-3.5 rounded-full shadow-lg transition-all duration-300 hover:shadow-xl border border-white/20"
+          className="group flex items-center bg-[#005a8d] hover:bg-[#004068] text-white p-2.5 sm:p-3.5 rounded-full shadow-lg transition-all duration-300 hover:shadow-xl border border-white/20"
           title="HOSPITAL SANTA MARIA"
         >
           {/* Texto deslizante que aparece ao passar o rato */}
@@ -56,6 +63,5 @@ export default function FloatingDonationButton() {
         </Link>
 
       </div>
-    </>
   );
 }

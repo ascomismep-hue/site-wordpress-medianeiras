@@ -89,7 +89,7 @@ export default function LiturgiaDiariaCard() {
   return (
     <>
       {/* Faixa de ponta a ponta na largura da tela com a textura do Vaticano */}
-      <div className={`w-screen relative left-1/2 right-1/2 -ml-[50vw] -mr-[50vw] py-16 px-4 sm:px-8 my-8 overflow-hidden transition-all duration-700 ${estilo.sectionBg}`}>
+      <div className={`w-full relative py-16 px-4 sm:px-8 my-8 overflow-hidden transition-all duration-700 ${estilo.sectionBg}`}>
         
         <div 
           className="absolute inset-0 bg-cover bg-center opacity-15 pointer-events-none mix-blend-overlay"
