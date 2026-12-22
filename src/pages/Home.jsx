@@ -313,12 +313,13 @@ export default function Home() {
       </nav>
 
       <section aria-labelledby="convite-vocacional" className="mx-auto w-full max-w-7xl px-4 pt-2 sm:px-6">
-        <div className="flex flex-col gap-5 rounded-3xl border border-sky-100 bg-[#edf7fa] px-6 py-7 sm:px-9 md:flex-row md:items-center md:justify-between">
+        <div className="flex flex-col gap-5 rounded-3xl border border-sky-100 bg-[#edf7fa] px-6 py-7 sm:px-9 lg:grid lg:grid-cols-[12rem_minmax(0,1fr)_auto] lg:items-center">
+          <img src={`${import.meta.env.BASE_URL}irmas-medianeiras-vocacional.webp`} alt="Irmãs Medianeiras da Paz reunidas em grupo" width={830} height={557} loading="lazy" decoding="async" className="h-auto w-full max-w-sm rounded-2xl lg:max-w-none" />
           <div className="max-w-2xl">
             <h2 id="convite-vocacional" className="text-2xl font-extrabold tracking-tight text-[#002845] sm:text-3xl">Seja uma Irmã Medianeira da Paz</h2>
             <p className="mt-2 text-sm leading-relaxed text-slate-700 sm:text-base">Quer descobrir se a vida religiosa é o seu caminho? Conheça nossa missão e converse com as Irmãs.</p>
           </div>
-          <Link to="/vocacional" className="inline-flex min-h-12 shrink-0 items-center justify-center gap-2 self-start rounded-xl bg-[#005a8d] px-5 py-3 text-sm font-bold text-white hover:bg-[#004068] md:self-center">
+          <Link to="/vocacional" className="inline-flex min-h-12 shrink-0 items-center justify-center gap-2 self-start rounded-xl bg-[#005a8d] px-5 py-3 text-sm font-bold text-white hover:bg-[#004068] lg:self-center">
             Conhecer o caminho vocacional <ArrowRight aria-hidden="true" className="h-4 w-4" />
           </Link>
         </div>

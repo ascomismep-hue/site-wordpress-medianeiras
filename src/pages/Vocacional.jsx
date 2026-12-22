@@ -73,9 +73,8 @@ export default function Vocacional() {
               <a href="#caminho-vocacional" className="font-semibold text-[#005a8d] underline underline-offset-4">Como funciona</a>
             </div>
           </div>
-          <div className="relative min-h-64 overflow-hidden bg-[#002845] sm:min-h-80">
-            <img src="https://images.unsplash.com/photo-1529156069898-49953e39b3ac?auto=format&amp;fit=crop&amp;w=1000&amp;q=80"
-              alt="Jovens reunidos ao ar livre" className="absolute inset-0 h-full w-full object-cover" />
+          <div className="flex items-center justify-center bg-[#dbeef4] p-4 sm:p-6">
+            <img src={`${import.meta.env.BASE_URL}irmas-medianeiras-vocacional.webp`} alt="Irmãs Medianeiras da Paz reunidas em grupo" width={830} height={557} fetchPriority="high" className="h-auto w-full rounded-2xl" />
           </div>
         </div>
       </section>
