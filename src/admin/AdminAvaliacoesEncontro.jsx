@@ -14,7 +14,7 @@ export default function AdminAvaliacoesEncontro() {
     async function carregar() {
       const inicio = pagina * limite;
       const resposta = await supabase.from("avaliacoes_encontro")
-        .select("id,enviado_em,funcao,nota,aspectos,contribuicao,melhoria,tema", { count: "exact" })
+        .select("id,enviado_em,funcao,nota,aspectos,contribuicao,melhoria,tema,visita_status,visita_unidade,visita_nota,visita_comentario", { count: "exact" })
         .order("enviado_em", { ascending: false }).order("id")
         .range(inicio, inicio + limite - 1);
       if (ativo) setResultado({ ...resposta, pagina });
@@ -28,7 +28,7 @@ export default function AdminAvaliacoesEncontro() {
 
   return (
     <section className="space-y-4">
-      <h2 className="text-2xl font-bold text-[#002845]">Avaliações do Encontro</h2>
+      <h2 className="text-2xl font-bold text-[#002845]">Avaliações do Encontro e das Visitas</h2>
       <p className="text-slate-700">{resultado.count} respostas recebidas</p>
       {resultado.data.map((resposta) => (
         <details key={resposta.id} className="rounded-xl border border-slate-200 bg-white p-4">
@@ -40,6 +40,18 @@ export default function AdminAvaliacoesEncontro() {
               </div>
             ))}
           </dl>
+          <div className="mt-4 space-y-1 border-t border-slate-200 pt-4 text-sm">
+            <h3 className="font-bold">Visita à unidade</h3>
+            {resposta.visita_status === "participou" ? (
+              <>
+                <p>{resposta.visita_unidade} · {resposta.visita_nota}/5</p>
+                {resposta.visita_comentario && <p className="whitespace-pre-wrap break-words">{resposta.visita_comentario}</p>}
+              </>
+            ) : <p>{{
+              nao_recebeu: "A unidade não recebeu visita.",
+              nao_participou: "A pessoa não participou da visita.",
+            }[resposta.visita_status] ?? "Sem avaliação da visita."}</p>}
+          </div>
           {perguntas.map(([chave, pergunta]) => resposta[chave] && (
             <div key={chave} className="mt-4 text-sm"><h3 className="font-bold">{pergunta}</h3><p className="whitespace-pre-wrap break-words">{resposta[chave]}</p></div>
           ))}
