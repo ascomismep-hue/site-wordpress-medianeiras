@@ -11,6 +11,7 @@ import Agenda from "./pages/Agenda";
 import ObrasMissoes from "./pages/ObrasMissoes";
 import Noticias from "./pages/Noticias";
 import Vocacional from "./pages/Vocacional";
+import AvaliacaoEncontro from "./pages/AvaliacaoEncontro";
 import Contato from "./pages/Contato";
 import Doacoes from "./pages/Doacoes";
 import Pastoral from "./pages/Pastoral";
@@ -104,6 +105,7 @@ export default function App() {
 
             <Route path="/vocacional" element={<Vocacional />} />
             <Route path="/pastoral" element={<Pastoral />} />
+            <Route path="/avaliacao-encontro" element={<AvaliacaoEncontro />} />
             <Route path="/contato" element={<Contato />} />
             <Route path="/doacoes" element={<Doacoes />} />
             <Route path="/obras-e-missoes" element={<ObrasMissoes />} />

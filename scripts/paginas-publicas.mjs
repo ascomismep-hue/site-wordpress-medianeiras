@@ -10,6 +10,7 @@ for (const [rota, pagina] of Object.entries(paginasPublicas)) {
   const titulo = escapar(pagina.titulo);
   const descricao = escapar(pagina.descricao);
   const metadados = [
+    ...(pagina.noindex ? ['<meta name="robots" content="noindex">'] : []),
     '<base href="/">',
     `<title>${titulo}</title>`,
     `<meta name="description" content="${descricao}">`,
@@ -25,6 +26,6 @@ for (const [rota, pagina] of Object.entries(paginasPublicas)) {
   await writeFile(join(pasta, "index.html"), base.replace(/<!-- METADADOS_PUBLICOS -->\s*<title>[^<]*<\/title>/, metadados));
 }
 
-const urls = Object.keys(paginasPublicas).map((rota) => `  <url><loc>${origemPublica + rota}</loc></url>`).join("\n");
+const urls = Object.keys(paginasPublicas).filter((rota) => !paginasPublicas[rota].noindex).map((rota) => `  <url><loc>${origemPublica + rota}</loc></url>`).join("\n");
 await writeFile("dist/sitemap.xml", `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${urls}\n</urlset>\n`);
 await writeFile("dist/robots.txt", `User-agent: *\nDisallow: /admin\nSitemap: ${origemPublica}/sitemap.xml\n`);

@@ -6,6 +6,7 @@ import {
   Sparkles, Building2, Stethoscope
 } from "lucide-react";
 import AdminDashboard from "./AdminDashboard";
+import AdminAvaliacoesEncontro from "./AdminAvaliacoesEncontro";
 import AdminAgenda from "./AdminAgenda";
 import AdminObrasMissoes from "./AdminObrasMissoes";
 import AdminNoticias from "./AdminNoticias";
@@ -15,6 +16,7 @@ import AdminHospital from "./AdminHospital"; // Importa o painel administrativo 
 
 const paineisDisponiveis = [
   { id: "institucional", rota: "institucional", nome: "Institucional", Icone: Church, Painel: AdminDashboard },
+  { id: "institucional", rota: "avaliacoes-encontro", nome: "Avaliações do Encontro", Icone: Church, Painel: AdminAvaliacoesEncontro },
   { id: "noticias", rota: "noticias", nome: "Notícias", Icone: Newspaper, Painel: AdminNoticias },
   { id: "doacoes", rota: "doacoes", nome: "Doações", Icone: Heart, Painel: AdminDoacoes },
   { id: "vocacional", rota: "vocacional", nome: "Vocacional", Icone: Sparkles, Painel: AdminVocacional },

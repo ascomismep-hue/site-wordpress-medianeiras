@@ -1,6 +1,7 @@
 export const origemPublica = "https://irimep.com.br";
 
 export const paginasPublicas = {
+  "/avaliacao-encontro": { titulo: "Avaliação do Encontro Institucional | IRIMEP", descricao: "Avaliação do Encontro Institucional de Coordenadores e Diretores.", noindex: true },
   "/": { titulo: "IRIMEP | Irmãs Medianeiras da Paz", descricao: "Conheça a história, as comunidades e as obras das Irmãs Medianeiras da Paz." },
   "/hospital": { titulo: "Hospital e Maternidade Santa Maria | IRIMEP", descricao: "Consulte os serviços, a localização e os indicadores de atendimentos SUS do hospital em Araripina." },
   "/obras-e-missoes": { titulo: "Obras e Missões | IRIMEP", descricao: "Conheça as casas de missão e as obras de saúde, educação e assistência social das Irmãs Medianeiras da Paz." },
