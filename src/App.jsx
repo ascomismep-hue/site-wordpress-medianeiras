@@ -68,17 +68,19 @@ function PaginaNaoEncontrada() {
   );
 }
 
-export default function App() {
+function ConteudoApp() {
+  const { pathname } = useLocation();
+  const painelAvaliacoes = pathname.replace(/\/$/, "") === "/admin/avaliacoes-encontro";
   return (
-    <Router>
+    <>
       <MetadadosDaRota />
       <a href="#conteudo-principal" className="sr-only focus:not-sr-only focus:fixed focus:z-[100] focus:top-2 focus:left-2 focus:bg-white focus:p-3">Ir para o conteúdo</a>
-      <div className="flex flex-col min-h-screen bg-[#fcfbf9] relative">
+      <div className={"flex flex-col min-h-screen relative " + (painelAvaliacoes ? "bg-slate-100" : "bg-[#fcfbf9]")}>
         
         {/* Pop-up global da Novena integrado no fluxo principal */}
-        <PopupNovena />
+        {!painelAvaliacoes && <PopupNovena />}
 
-        <Header />
+        {!painelAvaliacoes && <Header />}
         <main id="conteudo-principal" tabIndex={-1} className="flex-grow">
           <Routes>
             <Route path="/" element={<Home />} />
@@ -114,9 +116,14 @@ export default function App() {
           </Routes>
         </main>
 
-        <FloatingDonationButton />
-        <Footer />
+        {!painelAvaliacoes && <FloatingDonationButton />}
+        {!painelAvaliacoes && <Footer />}
       </div>
-    </Router>
+    </>
   );
 }
+
+export default function App() {
+  return <Router><ConteudoApp /></Router>;
+}
+

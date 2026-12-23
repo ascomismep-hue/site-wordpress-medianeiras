@@ -3,7 +3,7 @@ import { Link, useParams } from "react-router-dom";
 import { supabase } from "@/api/supabaseClient";
 import {
   Shield, Lock, Calendar, Church, Heart, Loader2, Newspaper,
-  Sparkles, Building2, Stethoscope
+  Sparkles, Building2, Stethoscope, ClipboardList, ArrowLeft, LogOut
 } from "lucide-react";
 import AdminDashboard from "./AdminDashboard";
 import AdminAvaliacoesEncontro from "./AdminAvaliacoesEncontro";
@@ -16,7 +16,7 @@ import AdminHospital from "./AdminHospital"; // Importa o painel administrativo 
 
 const paineisDisponiveis = [
   { id: "institucional", rota: "institucional", nome: "Institucional", Icone: Church, Painel: AdminDashboard },
-  { id: "institucional", rota: "avaliacoes-encontro", nome: "Avaliações do Encontro", Icone: Church, Painel: AdminAvaliacoesEncontro },
+  { id: "institucional", rota: "avaliacoes-encontro", nome: "Avaliações Institucionais", Icone: ClipboardList, Painel: AdminAvaliacoesEncontro },
   { id: "noticias", rota: "noticias", nome: "Notícias", Icone: Newspaper, Painel: AdminNoticias },
   { id: "doacoes", rota: "doacoes", nome: "Doações", Icone: Heart, Painel: AdminDoacoes },
   { id: "vocacional", rota: "vocacional", nome: "Vocacional", Icone: Sparkles, Painel: AdminVocacional },
@@ -27,6 +27,7 @@ const paineisDisponiveis = [
 
 export default function LoginUnificado() {
   const { painel } = useParams();
+  const painelAvaliacoes = painel === "avaliacoes-encontro";
   const [email, setEmail] = useState("");
   const [senha, setSenha] = useState("");
   const [erro, setErro] = useState("");
@@ -137,16 +138,16 @@ export default function LoginUnificado() {
   if (paineis) {
     return (
       <>
-        <div className="mx-auto max-w-7xl px-4 pt-8">
+        <div className={"mx-auto max-w-7xl px-4 pt-8 " + (painelAvaliacoes ? "sm:px-6" : "")}>
           {erro && <p role="alert" className="mb-4 text-sm text-red-700">{erro}</p>}
           <div className="flex flex-wrap items-center justify-between gap-3 pb-4">
             {Painel ? (
-              <Link to="/admin" className="font-semibold text-[#005a8d] underline">Voltar aos painéis</Link>
+              <Link to="/admin" className={painelAvaliacoes ? "inline-flex items-center gap-2 rounded-xl border border-slate-200 bg-white px-3 py-2.5 text-sm font-semibold text-[#005a8d]" : "font-semibold text-[#005a8d] underline"}>{painelAvaliacoes && <ArrowLeft className="h-4 w-4" aria-hidden="true" />}Voltar aos painéis</Link>
             ) : (
               <h1 className="text-2xl font-bold text-[#005a8d]">Seus painéis</h1>
             )}
-            <button type="button" onClick={handleLogout} className="rounded-xl border border-gray-200 px-4 py-2 text-sm font-semibold">
-              Sair da conta
+            <button type="button" onClick={handleLogout} className={"rounded-xl border border-gray-200 px-4 py-2 text-sm font-semibold " + (painelAvaliacoes ? "inline-flex items-center gap-2 bg-white" : "")}>
+              {painelAvaliacoes && <LogOut className="h-4 w-4" aria-hidden="true" />}Sair da conta
             </button>
           </div>
 
@@ -189,6 +190,7 @@ export default function LoginUnificado() {
 
         <h1 className="text-2xl font-serif font-bold text-[#005a8d] mb-2">Área Restrita</h1>
         <p className="text-gray-500 text-sm mb-6">Entre com seu e-mail e sua senha.</p>
+        {painelAvaliacoes && <Link to="/" className="mb-5 inline-flex items-center gap-2 text-sm font-semibold text-[#005a8d] underline"><ArrowLeft className="h-4 w-4" aria-hidden="true" />Voltar ao site</Link>}
 
         {erro && (
           <div role="alert" className="bg-red-50 text-red-600 p-3.5 rounded-xl mb-6 text-sm font-medium border border-red-100">
@@ -239,3 +241,4 @@ export default function LoginUnificado() {
     </div>
   );
 }
+
