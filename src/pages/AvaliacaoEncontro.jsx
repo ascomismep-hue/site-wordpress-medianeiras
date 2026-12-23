@@ -11,6 +11,10 @@ export default function AvaliacaoEncontro() {
     event.preventDefault();
     if (estado === "enviando") return;
     const dados = new FormData(event.currentTarget);
+    if (!dados.get("melhoria").trim()) {
+      setEstado("melhoria-obrigatoria");
+      return;
+    }
     setEstado("enviando");
     try {
       const { error } = await supabase.from("avaliacoes_encontro").insert({
@@ -60,10 +64,11 @@ export default function AvaliacaoEncontro() {
             ))}
           </fieldset>
           {perguntas.map(([chave, pergunta]) => (
-            <label key={chave} className="block font-semibold">{pergunta} <span className="text-sm font-normal text-slate-600">(opcional)</span>
-              <textarea name={chave} maxLength={1500} rows={3} className={campo} />
+            <label key={chave} className="block font-semibold">{pergunta} <span className="text-sm font-normal text-slate-600">{chave === "melhoria" ? "(obrigatória)" : "(opcional)"}</span>
+              <textarea name={chave} required={chave === "melhoria"} maxLength={1500} rows={3} className={campo} />
             </label>
           ))}
+          {estado === "melhoria-obrigatoria" && <p role="alert" className="text-red-800">Responda à pergunta sobre o que podemos melhorar.</p>}
           {estado === "erro" && <p role="alert" className="text-red-800">Não foi possível enviar sua avaliação. Tente novamente.</p>}
           <button type="submit" disabled={estado === "enviando"} className="w-full rounded-xl bg-[#005a8d] px-5 py-3 font-bold text-white hover:bg-[#004068] disabled:opacity-60">
             {estado === "enviando" ? "Enviando…" : "Enviar avaliação"}
